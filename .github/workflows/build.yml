@@ -257,12 +257,16 @@ jobs:
            <p class="row">Clock ko aakhri baar bheja: ${t(x.last)}<br>Aakhri error: ${esc(x.error||'koi nahi')}</p>`}
           document.addEventListener('visibilitychange',()=>{if(!document.hidden){sync();showStatus()}});
           setTimeout(sync,1000);
+          async function askPerm(){const A=nat();if(!A||(await A.status()).overlay)return;
+           $('#sheet').innerHTML=`<h2>Ek permission chahiye</h2><p class="row">Alarm ko Clock app mein apne aap lagane ke liye "Display over other apps" on karo. Agli screen par Mera Calendar ko allow karke wapas aao.</p><div class="row"><button class="p" onclick="nat().fix({what:'overlay'});shut()">Permission do</button><button onclick="shut()">Baad mein</button></div>`;
+           $('#sheet').classList.add('open')}
+          setTimeout(askPerm,3500);
 
           /* Opening animation */
           theme();draw();
           $('#pad').innerHTML=[0,1,2,3].map(i=>{const d=new Date();d.setDate(d.getDate()-i);return`<div class="page" style="animation-delay:${(3-i)*.35+.3}s;${i?'':'animation:none'}"><i>${M[d.getMonth()]}</i><strong>${d.getDate()}</strong></div>`}).join('');
           setTimeout(()=>$('#splash').classList.add('out'),2000);
-          setTimeout(bday,2500);
+          setTimeout(async()=>{if(!window.Capacitor?.Plugins?.Alarm||(await window.Capacitor.Plugins.Alarm.status()).overlay)bday()},2500);
           </script>
           </body>
           </html>
