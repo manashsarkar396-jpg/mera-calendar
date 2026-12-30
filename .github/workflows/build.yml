@@ -83,9 +83,66 @@ jobs:
            if(hijri){const p=hijri.formatToParts(new Date(Date.UTC(y,d.getMonth(),d.getDate()-1,12)));
             const g=t=>parseInt(p.find(x=>x.type==t).value),n=ISL[g('month')+'-'+g('day')];if(n)r.push(n+' (±1 din)')}
            return r}
+          /* Ekadashi: chand aur surya ki sthiti se hisaab (Kolkata, IST) */
+          const R=Math.PI/180;
+          function sun(ms){const n=ms/864e5-10957.5,T=n/36525,g=(357.529+.98560028*n)*R;
+           return 280.459+.98564736*n+1.915*Math.sin(g)+.02*Math.sin(2*g)-.00569-.00478*Math.sin((125.04-1934.136*T)*R)}
+          const MT=[[0,0,1,0,6288774],[2,0,-1,0,1274027],[2,0,0,0,658314],[0,0,2,0,213618],[0,1,0,0,-185116],[0,0,0,2,-114332],[2,0,-2,0,58793],[2,-1,-1,0,57066],[2,0,1,0,53322],[2,-1,0,0,45758],[0,1,-1,0,-40923],[1,0,0,0,-34720],[0,1,1,0,-30383],[2,0,0,-2,15327],[0,0,1,2,-12528],[0,0,1,-2,10980],[4,0,-1,0,10675],[0,0,3,0,10034],[4,0,-2,0,8548],[2,1,-1,0,-7888],[2,1,0,0,-6766],[1,0,-1,0,-5163],[1,1,0,0,4987],[2,-1,1,0,4036]];
+          function moon(ms){const T=(ms/864e5-10957.5+69/86400)/36525,E=1-.002516*T;
+           const D=297.8501921+445267.1114034*T,M=357.5291092+35999.0502909*T,N=134.9633964+477198.8675055*T,F=93.272095+483202.0175233*T;
+           let s=218.3164477+481267.88123421*T-.00478*Math.sin((125.04-1934.136*T)*R);
+           for(const[a,b,c,d,v]of MT)s+=v/1e6*(b?E:1)*Math.sin((a*D+b*M+c*N+d*F)*R);
+           return s}
+          const elong=t=>(((moon(t)-sun(t))%360)+360)%360;
+          /* t ke aas paas jab chand-surya ka antar deg hota hai */
+          function when(deg,t){for(let i=0;i<8;i++){const x=((deg-elong(t))%360+540)%360-180;t+=x/12.19*864e5}return t}
+          function sunTimes(day){const noon=day+(12-88.3639/15)*36e5,T=(noon/864e5-10957.5)/36525,L=sun(noon)*R,o=(23.4393-.013*T)*R;
+           const dec=Math.asin(Math.sin(o)*Math.sin(L)),lat=22.5726*R;
+           const ra=Math.atan2(Math.cos(o)*Math.sin(L),Math.cos(L))/R,mean=280.459+36000.77*T;
+           const eq=(((mean-ra)%360+540)%360-180)*4*6e4;
+           const h=Math.acos((Math.sin(-.833*R)-Math.sin(lat)*Math.sin(dec))/(Math.cos(lat)*Math.cos(dec)))/R*24e4;
+           return[noon-eq-h,noon-eq+h]}
+          const EK=[['কামদা','বরূথিনী'],['মোহিনী','অপরা'],['নির্জলা','যোগিনী'],['শয়নী','কামিকা'],['পবিত্রা','অজা'],['পার্শ্ব','ইন্দিরা'],['পাপাঙ্কুশা','রমা'],['উত্থান','উৎপন্না'],['মোক্ষদা','সফলা'],['পুত্রদা','ষটতিলা'],['জয়া','বিজয়া'],['আমলকী','পাপমোচনী']];
+          const rashi=t=>Math.floor((((sun(t)-(23.853+1.39697*(t/864e5-10957.5)/36525))%360+360)%360)/30);
+          /* day = UTC aadhi raat; IST wali tareekh */
+          const IST=198e5,dayOf=t=>Math.floor((t+IST)/864e5)*864e5;
+          const tithiAt=t=>Math.floor(elong(t)/12);
+          function ekadashiList(y,m){const out=[];
+           for(let day=Date.UTC(y,m,1)-3*864e5;day<=Date.UTC(y,m+1,1);day+=864e5){
+            const a=tithiAt(sunTimes(day)[0]),b=tithiAt(sunTimes(day+864e5)[0]),p=tithiAt(sunTimes(day-864e5)[0]);
+            for(const n of[10,25]){
+             const on=a==n&&p!=n, skipped=a==n-1&&b==n+1;
+             if(!on&&!skipped)continue;
+             const start=when(n*12,sunTimes(day)[0]),end=when((n+1)*12,start+864e5),dEnd=when((n+2)*12,end+864e5);
+             const nm0=when(0,start-(n*12/12.19)*864e5),nm1=when(0,nm0+29.53*864e5);
+             const adhik=rashi(nm0)==rashi(nm1),mon=(rashi(nm0)+1)%12,krishna=n==25;
+             const name=adhik?(krishna?'পরমা':'পদ্মিনী'):EK[mon][krishna?1:0];
+             const early=on&&b>=n+2,fast=early?day-864e5:day;
+             const nx=fast+864e5,[rise,set]=sunTimes(nx),hari=end+(dEnd-end)/4,fifth=(set-rise)/5;
+             let from=Math.max(rise,hari),to=Math.min(rise+fifth,dEnd);
+             if(from>=to){if(dEnd<=rise){from=rise;to=rise+fifth}else{from=Math.max(rise+3*fifth,hari);to=Math.min(rise+4*fifth,dEnd);if(from>=to){from=Math.max(rise,hari);to=dEnd>from?dEnd:from+fifth}}}
+             out.push({day:fast,parana:nx,name,start,end,from,to})}}
+           return out}
+
+          /* dikhane ke liye */
+          const BNM='জানুয়ারি ফেব্রুয়ারি মার্চ এপ্রিল মে জুন জুলাই আগস্ট সেপ্টেম্বর অক্টোবর নভেম্বর ডিসেম্বর'.split(' ');
+          function bt(t){const d=new Date(t+IST),h=d.getUTCHours();
+           const p=h<4?'রাত':h<12?'সকাল':h<16?'দুপুর':h<18?'বিকেল':h<20?'সন্ধ্যা':'রাত';
+           return `${p} ${bnum(h%12||12)}:${bnum(String(d.getUTCMinutes()).padStart(2,'0'))}`}
+          const bd=t=>{const d=new Date(t+IST);return `${bnum(d.getUTCDate())} ${BNM[d.getUTCMonth()]}`};
+          const cache={};
+          function ekMonth(y,m){return cache[y+'-'+m]??=ekadashiList(y,m)}
+          const utc=d=>Date.UTC(d.getFullYear(),d.getMonth(),d.getDate());
+          function ekOn(d){const t=utc(d),all=[...ekMonth(d.getFullYear(),d.getMonth()),...ekMonth(d.getFullYear(),d.getMonth()-1)];
+           const e=all.find(x=>x.day==t),p=all.find(x=>x.parana==t),r=[];
+           if(e)r.push(`🙏 Ekadashi (${e.name} একাদশী)\nতিথি শুরু: ${bd(e.start)}, ${bt(e.start)}\nতিথি শেষ: ${bd(e.end)}, ${bt(e.end)}\nপারণ: ${bd(e.parana)}, ${bt(e.from)} থেকে ${bt(e.to)}`);
+           if(p)r.push(`🍚 Parana (${p.name} একাদশীর পারণ)\n${bt(p.from)} থেকে ${bt(p.to)}`);
+           return r}
+          const BNH={'New Year':'নববর্ষ','Republic Day':'প্রজাতন্ত্র দিবস','Valentine’s Day':'ভালোবাসা দিবস','Women’s Day':'নারী দিবস','Ambedkar Jayanti':'আম্বেদকর জয়ন্তী','Labour Day':'শ্রমিক দিবস','Environment Day':'পরিবেশ দিবস','Independence Day':'স্বাধীনতা দিবস','Teachers’ Day':'শিক্ষক দিবস','Gandhi Jayanti':'গান্ধী জয়ন্তী','Children’s Day':'শিশু দিবস','Christmas':'বড়দিন','Makar Sankranti':'মকর সংক্রান্তি','Basant Panchami':'সরস্বতী পূজা','Maha Shivratri':'মহা শিবরাত্রি','Holi':'হোলি','Ram Navami':'রাম নবমী','Mahavir Jayanti':'মহাবীর জয়ন্তী','Buddha Purnima':'বুদ্ধ পূর্ণিমা','Raksha Bandhan':'রাখী বন্ধন','Janmashtami':'জন্মাষ্টমী','Ganesh Chaturthi':'গণেশ চতুর্থী','Dussehra':'দশেরা','Diwali':'দীপাবলি','Chhath Puja':'ছট পূজা','Guru Nanak Jayanti':'গুরু নানক জয়ন্তী','Easter':'ইস্টার','Good Friday':'গুড ফ্রাইডে','Eid-ul-Fitr':'ঈদুল ফিতর','Bakrid':'বকরি ঈদ','Muharram':'মহরম','Milad-un-Nabi':'নবী দিবস'};
+          const both=x=>{const k=x.replace(' (±1 din)','');return BNH[k]?`${x} (${BNH[k]})`:x};
           function todayCard(){const d=new Date(),x=bang(d),e=hol(d);
            return `<div class="item" onclick="openDay('${key(d)}')"><b>Aaj: ${d.toLocaleDateString('en-IN',{weekday:'long',day:'numeric',month:'long',year:'numeric'})}</b>
-          ${bnum(x.d)} ${BM[x.m]} ${bnum(x.y)}${e.length?'\n🎉 '+e.join(', '):''}</div>`}
+          ${bnum(x.d)} ${BM[x.m]} ${bnum(x.y)}${e.length?'\n🎉 '+e.map(both).join(', '):''}${ekOn(d).map(x=>'\n'+x).join('')}</div>`}
           function month(){
            const first=new Date(Y,Mo,1).getDay(),days=new Date(Y,Mo+1,0).getDate();
            const a=bang(new Date(Y,Mo,1)),b=bang(new Date(Y,Mo,days));
@@ -95,14 +152,14 @@ jobs:
            for(let i=1;i<=days;i++){const d=new Date(Y,Mo,i),k=key(d);
             h+=`<div class="d ${off(d)?'off':''} ${k==key(new Date())?'now':''} ${k==sel?'sel':''}" onclick="openDay('${k}')"><b>${i}</b><small>${bnum(bang(d).d)}</small></div>`}
            h+='</div>';
-           for(let i=1;i<=days;i++){const e=hol(new Date(Y,Mo,i));if(e.length)h+=`<div class="item">${i} ${M[Mo]}: ${e.join(', ')}</div>`}
+           for(let i=1;i<=days;i++){const d=new Date(Y,Mo,i),e=[...hol(d).map(both),...ekOn(d)];if(e.length)h+=`<div class="item">${i} ${M[Mo]}: ${e.join('\n')}</div>`}
            $('#view').innerHTML=h+'<div id="day"></div>'}
           function move(n){const d=new Date(Y,Mo+n,1);Y=d.getFullYear();Mo=d.getMonth();month()}
           function today(){Y=new Date().getFullYear();Mo=new Date().getMonth();month()}
           function openDay(k){const d=date(k),x=bang(d);sel=k;Y=d.getFullYear();Mo=d.getMonth();month();
            $('#day').innerHTML=`<div class="row"><h2>${d.toDateString()}</h2><button onclick="sel='';month()">✕</button></div>
            <div class="bn">${bnum(x.d)} ${BM[x.m]} ${bnum(x.y)}</div>
-           ${hol(d).map(e=>`<div class="item">🎉 ${e}</div>`).join('')}
+           ${[...hol(d).map(e=>'🎉 '+both(e)),...ekOn(d)].map(e=>`<div class="item">${e}</div>`).join('')}
            `}
           /* calendar par ungli se swipe = mahina badlo */
           let sx=null,sy=0;
