@@ -401,7 +401,7 @@ jobs:
                 .putExtra(AlarmClock.EXTRA_MESSAGE, label(v.getString("msg"), Integer.parseInt(key)))
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
               new Handler(Looper.getMainLooper()).postDelayed(() -> {
-                try { back(c); c.startActivity(off); }
+                try { c.startActivity(off); new Handler(Looper.getMainLooper()).postDelayed(() -> back(c), 2000); }
                 catch (Exception e) { prefs(c).edit().putString("error", "Clock band nahi kar paya: " + e).apply(); }
               }, 1200L * count++);
             }
