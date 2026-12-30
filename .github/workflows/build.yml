@@ -38,7 +38,8 @@ jobs:
           .g{display:grid;grid-template-columns:repeat(7,1fr);text-align:center;gap:3px}
           .d{background:var(--card);border-radius:12px;padding:6px 0;height:62px}
           .d small{display:block;color:var(--gold)}
-          .now{background:var(--ac);color:#fff}.now small{color:#fff}
+          .off{color:var(--ac)}.off small{color:var(--ac)}
+          .now,.now small{background:#1f9d55;color:#fff}.now small{background:none}
           .sel{outline:3px solid #ffd60a;outline-offset:-1px}
           .has{border-bottom:3px solid var(--ac)}
           .bn{color:var(--gold);text-align:center;padding:8px}
@@ -72,9 +73,19 @@ jobs:
           /* Holidays / festivals */
           const FIX={'1-1':'New Year','1-26':'Republic Day','2-14':'Valentine’s Day','3-8':'Women’s Day','4-14':'Ambedkar Jayanti','5-1':'Labour Day','6-5':'Environment Day','8-15':'Independence Day','9-5':'Teachers’ Day','10-2':'Gandhi Jayanti','11-14':'Children’s Day','12-25':'Christmas'};
           const H27={'1-14':'Makar Sankranti','2-11':'Basant Panchami','3-6':'Maha Shivratri','3-23':'Holi','4-15':'Ram Navami','4-19':'Mahavir Jayanti','5-20':'Buddha Purnima','8-17':'Raksha Bandhan','8-25':'Janmashtami','9-4':'Ganesh Chaturthi','10-9':'Dussehra','10-29':'Diwali','11-4':'Chhath Puja','11-14':'Guru Nanak Jayanti'};
+          let hijri;try{hijri=new Intl.DateTimeFormat('en-u-ca-islamic-umalqura',{month:'numeric',day:'numeric',timeZone:'UTC'})}catch(e){}
+          const ISL={'10-1':'Eid-ul-Fitr','12-10':'Bakrid','1-10':'Muharram','3-12':'Milad-un-Nabi'};
+          function easter(y){const a=y%19,b=y/100|0,c=y%100,h=(19*a+b-(b/4|0)-((b-((b+8)/25|0)+1)/3|0)+15)%30,l=(32+2*(b%4)+2*(c/4|0)-h-c%4)%7,m=(a+11*h+22*l)/451|0,n=h+l-7*m+114;return new Date(y,(n/31|0)-1,n%31+1)}
+          /* ye din chhutti nahi, isliye laal nahi */
+          const OPEN=['Valentine’s Day','Women’s Day','Environment Day','Teachers’ Day','Children’s Day'];
+          const off=d=>!d.getDay()||hol(d).some(x=>!OPEN.includes(x));
           function hol(d){const md=`${d.getMonth()+1}-${d.getDate()}`,r=[];
            if(FIX[md])r.push(FIX[md]);
            if(d.getFullYear()==2027&&H27[md])r.push(H27[md]);
+           const y=d.getFullYear(),e=easter(y);if(key(d)==key(e))r.push('Easter');
+           e.setDate(e.getDate()-2);if(key(d)==key(e))r.push('Good Friday');
+           if(hijri){const p=hijri.formatToParts(new Date(Date.UTC(y,d.getMonth(),d.getDate()-1,12)));
+            const g=t=>parseInt(p.find(x=>x.type==t).value),n=ISL[g('month')+'-'+g('day')];if(n)r.push(n+' (±1 din)')}
            return r}
           function todayCard(){const d=new Date(),x=bang(d),e=hol(d),n=notes[key(d)]?.text;
            return `<div class="item" onclick="openDay('${key(d)}')"><b>Aaj: ${d.toLocaleDateString('en-IN',{weekday:'long',day:'numeric',month:'long',year:'numeric'})}</b>
@@ -86,7 +97,7 @@ jobs:
            <div class="bn">${BM[a.m]} – ${BM[b.m]} ${bnum(b.y)}</div>
            <div class="g">${['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].map(x=>`<small>${x}</small>`).join('')}${'<span></span>'.repeat(first)}`;
            for(let i=1;i<=days;i++){const d=new Date(Y,Mo,i),k=key(d);
-            h+=`<div class="d ${k==key(new Date())?'now':''} ${notes[k]?.text?'has':''} ${k==sel?'sel':''}" onclick="openDay('${k}')"><b>${i}</b><small>${bnum(bang(d).d)}</small></div>`}
+            h+=`<div class="d ${off(d)?'off':''} ${k==key(new Date())?'now':''} ${notes[k]?.text?'has':''} ${k==sel?'sel':''}" onclick="openDay('${k}')"><b>${i}</b><small>${bnum(bang(d).d)}</small></div>`}
            h+='</div><div id="day"></div>';
            for(let i=1;i<=days;i++){const e=hol(new Date(Y,Mo,i));if(e.length)h+=`<div class="item">${i} ${M[Mo]}: ${e.join(', ')}</div>`}
            $('#view').innerHTML=h}
