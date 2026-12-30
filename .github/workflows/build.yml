@@ -239,9 +239,16 @@ jobs:
           npx cap add android
       - name: Build APK
         run: |
+          # Maven Central 429 de to Google ka mirror pehle use ho
+          find android node_modules/@capacitor -name '*.gradle' -exec sed -i "s#^\( *\)mavenCentral()#\1maven { url = 'https://maven-central.storage-download.googleapis.com/maven2/' }\n\1mavenCentral()#" {} +
           cd android
           chmod +x gradlew
-          ./gradlew assembleDebug
+          for i in 1 2 3; do
+            ./gradlew assembleDebug && exit 0
+            echo "Fail hua, 60 second baad dobara ($i/3)"
+            sleep 60
+          done
+          exit 1
       - uses: actions/upload-artifact@v7
         with:
           name: mera-calendar-apk
