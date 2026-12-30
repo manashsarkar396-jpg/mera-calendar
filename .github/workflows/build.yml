@@ -181,12 +181,13 @@ jobs:
            <div class="row"><input id="t" placeholder="Event ka naam" value="${esc(e.t)}" style="flex:1"><input id="c" type="color" value="${e.c}"></div>
            <div class="row"><input id="dd" type="date" value="${e.d.split('-').map(x=>x.padStart(2,'0')).join('-')}"></div>
            <div class="row"><select id="h">${opts([1,2,3,4,5,6,7,8,9,10,11,12],e.h)}</select><select id="m">${opts(Array.from({length:60},(_,i)=>String(i).padStart(2,'0')),e.m)}</select><select id="ap">${opts(['AM','PM'],e.ap)}</select></div>
+           <div class="row">🎵 <select id="tn" style="flex:1">${[['t1','Beep'],['t2','Ghanti'],['t3','Digital'],['t4','Melody'],['t5','Siren']].map(([v,l])=>`<option value="${v}" ${e.tone==v?'selected':''}>${l}</option>`).join('')}</select><button onclick="testAlarm()">▶️ Test</button></div>
            ${[['al','⏰ Alarm bajao'],['bd','🎂 Birthday (har saal)'],['cd','⏳ Countdown dikhao']].map(([f,l])=>`<label class="row"><input type="checkbox" id="${f}" ${e[f]?'checked':''}> ${l}</label>`).join('')}
            <p id="err" style="color:var(--ac)"></p>
            <div class="row"><button class="p" onclick="put(${id||0})">Save</button><button onclick="shut()">Cancel</button></div>`;
            $('#sheet').classList.add('open')}
           function put(id){const v=i=>$('#'+i).value,c=i=>$('#'+i).checked;if(!v('t').trim()||!v('dd'))return $('#t').focus();
-           const e={id:id||Date.now(),d:key(date(v('dd'))),t:v('t'),h:+v('h'),m:v('m'),ap:v('ap'),c:v('c'),al:c('al'),bd:c('bd'),cd:c('cd')};
+           const e={id:id||Date.now(),d:key(date(v('dd'))),t:v('t'),h:+v('h'),m:v('m'),ap:v('ap'),c:v('c'),al:c('al'),bd:c('bd'),cd:c('cd'),tone:v('tn')};
            if(e.al&&!e.bd){const w=date(e.d);w.setHours(e.h%12+(e.ap=='PM'?12:0),+e.m,0,0);
             if(w<=new Date()){$('#err').textContent='Ye time nikal chuka hai. AM/PM aur date check karo.';return}}
            ev=ev.filter(x=>x.id!=id).concat(e);save('ev',ev);draw();openDay(e.d)}
@@ -210,7 +211,7 @@ jobs:
 
           /* Theme */
           function theme(){document.documentElement.classList.toggle('dark',load('dark',matchMedia('(prefers-color-scheme: dark)').matches));document.documentElement.style.setProperty('--ac',load('ac','#e5383b'))}
-          function set(){$('#view').innerHTML=`<h1>Theme</h1><div class="row"><button onclick="save('dark',!document.documentElement.classList.contains('dark'));theme()">🌓 Dark / Light</button><input type="color" value="${load('ac','#e5383b')}" oninput="save('ac',this.value);theme()" aria-label="Theme color"></div>`}
+          function set(){$('#view').innerHTML=`<h1>Theme</h1><div class="row"><button onclick="save('dark',!document.documentElement.classList.contains('dark'));theme()">🌓 Dark / Light</button><input type="color" value="${load('ac','#e5383b')}" oninput="save('ac',this.value);theme()" aria-label="Theme color"></div><div class="row"><button onclick="nat()?.settings()">⚙️ Alarm settings (Autostart / Battery)</button></div>`}
           function party(){for(let i=0;i<60;i++){const p=document.createElement('i');p.className='cf';p.style.cssText=`left:${Math.random()*100}vw;background:hsl(${Math.random()*360} 90% 55%);animation-delay:${Math.random()}s`;document.body.append(p);setTimeout(()=>p.remove(),3600)}}
 
           /* Alarm */
@@ -220,7 +221,7 @@ jobs:
           function stop(){clearInterval(beep);$('#ring').style.display='none'}
           setInterval(()=>{const n=new Date(),k=key(n);if(tab=='world')tickZ();
            on(k).forEach(e=>{const h=e.h%12+(e.ap=='PM'?12:0),id=e.id+'@'+k+time(e);
-            if(e.al&&h==n.getHours()&&+e.m==n.getMinutes()&&!fired.includes(id)){fired.push(id);save('fired',fired.slice(-50));
+            if(!window.Capacitor&&e.al&&h==n.getHours()&&+e.m==n.getMinutes()&&!fired.includes(id)){fired.push(id);save('fired',fired.slice(-50));
              $('#rt').textContent='⏰ '+e.t+' · '+time(e);$('#ring').style.display='grid';clearInterval(beep);sound();beep=setInterval(sound,800)}})},1000);
 
           /* Birthdays */
@@ -241,16 +242,15 @@ jobs:
            const txt=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//MeraCalendar//EN','BEGIN:VEVENT',`UID:${e.id}@meracalendar`,`DTSTAMP:${new Date().toISOString().replace(/[-:]|\.\d+/g,'')}`,`DTSTART;VALUE=DATE:${day}`,'RRULE:FREQ=YEARLY',`SUMMARY:Birthday: ${e.t.replace(/([,;\\])/g,'\\$1')}`,'BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:Birthday','TRIGGER:PT9H','END:VALARM','END:VEVENT','END:VCALENDAR'].join('\r\n');
            const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:'text/calendar'}));a.download='birthday.ics';a.click()}
 
-          /* APK notifications */
-          async function sync(){const L=window.Capacitor?.Plugins?.LocalNotifications;if(!L)return;
-           try{if((await L.requestPermissions()).display!='granted')return;
-            await L.createChannel({id:'alarm_v1',name:'Alarm',importance:5,sound:'alarm.wav',vibration:true,visibility:1});
-            const p=(await L.getPending()).notifications;if(p.length)await L.cancel({notifications:p.map(n=>({id:n.id}))});
-            const list=ev.filter(e=>e.al).map(e=>{const d=date(e.d),h=e.h%12+(e.ap=='PM'?12:0);d.setHours(h,+e.m,0,0);
-             const s=e.bd?{on:{month:d.getMonth()+1,day:d.getDate(),hour:h,minute:+e.m},allowWhileIdle:true}:d>new Date()?{at:d,allowWhileIdle:true}:null;
-             return s&&{id:e.id%2147483647,title:e.bd?'🎂 Birthday':'⏰ Alarm',body:e.t,schedule:s,channelId:'alarm_v1'}}).filter(Boolean);
-            if(list.length)await L.schedule({notifications:list})}catch(x){console.log(x)}}
-          setTimeout(sync,3000);
+          /* Android ka asli alarm */
+          const nat=()=>window.Capacitor?.Plugins?.Alarm;
+          async function sync(){const A=nat();if(!A)return;
+           try{await window.Capacitor.Plugins.LocalNotifications.requestPermissions();
+            const list=ev.filter(e=>e.al).map(e=>{const d=date(e.d);d.setHours(e.h%12+(e.ap=='PM'?12:0),+e.m,0,0);
+             return{id:e.id%2147483647,at:d.getTime(),title:e.bd?'🎂 Birthday':'⏰ Alarm',body:e.t,tone:e.tone||'t1',yearly:!!e.bd}});
+            await A.set({list:JSON.stringify(list)})}catch(x){console.log(x)}}
+          function testAlarm(){const A=nat();if(A)A.test({tone:$('#tn').value}).then(()=>$('#err').textContent='10 second mein bajega. App band karke dekho.').catch(x=>$('#err').textContent=x.message)}
+          setTimeout(sync,1000);
 
           /* Opening animation */
           theme();draw();
@@ -267,16 +267,137 @@ jobs:
           npm install @capacitor/core@8 @capacitor/cli@8 @capacitor/android@8 @capacitor/local-notifications@8
           npx cap init "Mera Calendar" com.mera.calendar --web-dir=www
           npx cap add android
-          # alarm ki lambi awaaz (20 second)
+          # 5 ringtones
           mkdir -p android/app/src/main/res/raw
-          python3 -c "
+          python3 <<'EOF_WAV'
           import wave,math,struct
-          w=wave.open('android/app/src/main/res/raw/alarm.wav','wb')
-          w.setnchannels(1);w.setsampwidth(2);w.setframerate(16000)
-          w.writeframes(b''.join(struct.pack('<h',int(30000*math.sin(2*math.pi*880*i/16000)) if i%8000<5000 else 0) for i in range(320000)))
-          "
+          R=16000
+          def make(name,notes):
+              data=b''
+              for freq,sec in notes:
+                  n=int(R*sec)
+                  data+=b''.join(struct.pack('<h',int(28000*math.sin(2*math.pi*freq*i/R)*min(1,i/200,(n-i)/200)) if freq else 0) for i in range(n))
+              w=wave.open('android/app/src/main/res/raw/'+name+'.wav','wb')
+              w.setnchannels(1);w.setsampwidth(2);w.setframerate(R);w.writeframes(data)
+          make('t1',[(880,.3),(0,.2)]*6)
+          make('t2',[(1318,.5),(1046,.8),(0,.5)]*3)
+          make('t3',[(2000,.1),(0,.1),(2000,.1),(0,.6)]*4)
+          make('t4',[(523,.25),(659,.25),(784,.25),(1046,.5),(784,.25),(659,.25),(0,.5)]*2)
+          make('t5',[(600,.4),(900,.4)]*5)
+          EOF_WAV
           # sahi time par alarm ke liye permission
           sed -i 's#<application#<uses-permission android:name="android.permission.USE_EXACT_ALARM" />\n    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" android:maxSdkVersion="32" />\n    <application#' android/app/src/main/AndroidManifest.xml
+          J=android/app/src/main/java/com/mera/calendar
+          cat > $J/MainActivity.java <<'EOF_MAIN'
+          package com.mera.calendar;
+          import android.os.Bundle;
+          import com.getcapacitor.BridgeActivity;
+          public class MainActivity extends BridgeActivity {
+            @Override public void onCreate(Bundle b) { registerPlugin(AlarmPlugin.class); super.onCreate(b); }
+          }
+          EOF_MAIN
+          cat > $J/AlarmPlugin.java <<'EOF_PLUGIN'
+          package com.mera.calendar;
+          import android.content.Intent;
+          import android.net.Uri;
+          import android.provider.Settings;
+          import com.getcapacitor.Plugin;
+          import com.getcapacitor.PluginCall;
+          import com.getcapacitor.PluginMethod;
+          import com.getcapacitor.annotation.CapacitorPlugin;
+          @CapacitorPlugin(name = "Alarm")
+          public class AlarmPlugin extends Plugin {
+            @PluginMethod public void set(PluginCall call) {
+              try { AlarmReceiver.apply(getContext(), call.getString("list", "[]")); call.resolve(); }
+              catch (Exception e) { call.reject(e.getMessage()); }
+            }
+            @PluginMethod public void test(PluginCall call) {
+              try {
+                AlarmReceiver.schedule(getContext(), 999999, System.currentTimeMillis() + 10000, "Test alarm", "Awaaz check", call.getString("tone", "t1"), false);
+                call.resolve();
+              } catch (Exception e) { call.reject(e.getMessage()); }
+            }
+            @PluginMethod public void settings(PluginCall call) {
+              Intent i = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + getContext().getPackageName()));
+              getContext().startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+              call.resolve();
+            }
+          }
+          EOF_PLUGIN
+          cat > $J/AlarmReceiver.java <<'EOF_RECEIVER'
+          package com.mera.calendar;
+          import android.app.*;
+          import android.content.*;
+          import android.media.AudioAttributes;
+          import android.net.Uri;
+          import android.os.Build;
+          import java.util.Calendar;
+          import org.json.*;
+          public class AlarmReceiver extends BroadcastReceiver {
+            static final int FLAGS = PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE;
+            static Intent make(Context c, String action) { return new Intent(c, AlarmReceiver.class).setAction(action); }
+            static PendingIntent open(Context c) { return PendingIntent.getActivity(c, 0, new Intent(c, MainActivity.class), FLAGS); }
+            static long nextYear(long at) { Calendar k = Calendar.getInstance(); k.setTimeInMillis(at); k.add(Calendar.YEAR, 1); return k.getTimeInMillis(); }
+            static void schedule(Context c, int id, long at, String title, String body, String tone, boolean yearly) {
+              Intent i = make(c, "RING").putExtra("id", id).putExtra("at", at).putExtra("title", title)
+                .putExtra("body", body).putExtra("tone", tone).putExtra("yearly", yearly);
+              c.getSystemService(AlarmManager.class).setAlarmClock(
+                new AlarmManager.AlarmClockInfo(at, open(c)), PendingIntent.getBroadcast(c, id, i, FLAGS));
+            }
+            static void apply(Context c, String json) throws JSONException {
+              SharedPreferences p = c.getSharedPreferences("alarms", 0);
+              AlarmManager am = c.getSystemService(AlarmManager.class);
+              JSONArray old = new JSONArray(p.getString("list", "[]"));
+              for (int n = 0; n < old.length(); n++)
+                am.cancel(PendingIntent.getBroadcast(c, old.getJSONObject(n).getInt("id"), make(c, "RING"), FLAGS));
+              JSONArray list = new JSONArray(json);
+              long now = System.currentTimeMillis();
+              for (int n = 0; n < list.length(); n++) {
+                JSONObject o = list.getJSONObject(n);
+                long at = o.getLong("at");
+                boolean yearly = o.optBoolean("yearly");
+                while (yearly && at <= now) at = nextYear(at);
+                if (at > now) schedule(c, o.getInt("id"), at, o.getString("title"), o.getString("body"), o.getString("tone"), yearly);
+              }
+              p.edit().putString("list", json).apply();
+            }
+            @Override public void onReceive(Context c, Intent i) {
+              if (Intent.ACTION_BOOT_COMPLETED.equals(i.getAction())) {
+                try { apply(c, c.getSharedPreferences("alarms", 0).getString("list", "[]")); } catch (Exception e) { e.printStackTrace(); }
+                return;
+              }
+              NotificationManager nm = c.getSystemService(NotificationManager.class);
+              int id = i.getIntExtra("id", 0);
+              if ("STOP".equals(i.getAction())) { nm.cancel(id); return; }
+              if (Build.VERSION.SDK_INT < 26) return;
+              String tone = i.getStringExtra("tone");
+              NotificationChannel ch = new NotificationChannel("al_" + tone, "Alarm " + tone, NotificationManager.IMPORTANCE_HIGH);
+              ch.setSound(Uri.parse("android.resource://" + c.getPackageName() + "/raw/" + tone),
+                new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).build());
+              ch.enableVibration(true);
+              ch.setVibrationPattern(new long[]{0, 800, 600});
+              nm.createNotificationChannel(ch);
+              PendingIntent stop = PendingIntent.getBroadcast(c, id, make(c, "STOP").putExtra("id", id), FLAGS);
+              Notification note = new Notification.Builder(c, "al_" + tone)
+                .setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
+                .setContentTitle(i.getStringExtra("title")).setContentText(i.getStringExtra("body"))
+                .setCategory(Notification.CATEGORY_ALARM).setContentIntent(open(c)).setAutoCancel(true)
+                .addAction(new Notification.Action.Builder(null, "Band karo", stop).build())
+                .setTimeoutAfter(180000).build();
+              note.flags |= Notification.FLAG_INSISTENT;
+              nm.notify(id, note);
+              if (i.getBooleanExtra("yearly", false))
+                schedule(c, id, nextYear(i.getLongExtra("at", 0)), i.getStringExtra("title"), i.getStringExtra("body"), tone, true);
+            }
+          }
+          EOF_RECEIVER
+          python3 - <<'EOF_MF'
+          p='android/app/src/main/AndroidManifest.xml'
+          s=open(p).read()
+          s=s.replace('<application','<uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />\n    <uses-permission android:name="android.permission.VIBRATE" />\n    <application',1)
+          s=s.replace('</application>','<receiver android:name=".AlarmReceiver" android:exported="false"><intent-filter><action android:name="android.intent.action.BOOT_COMPLETED" /></intent-filter></receiver>\n    </application>')
+          open(p,'w').write(s)
+          EOF_MF
       - name: Build APK
         run: |
           # Maven Central 429 de to Google ka mirror pehle use ho
