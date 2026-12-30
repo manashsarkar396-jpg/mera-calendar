@@ -26,89 +26,39 @@ jobs:
           <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
           <title>Mera Calendar</title>
           <style>
-          :root{--bg:#fff;--fg:#17181c;--mut:#80838c;--card:#f1f2f5;--ac:#e5383b;--gold:#a9761b;color-scheme:light;
-           --top:max(var(--safe-area-inset-top,0px),env(safe-area-inset-top,0px));
-           --bot:max(var(--safe-area-inset-bottom,0px),env(safe-area-inset-bottom,0px))}
-          :root.dark{--bg:#000;--fg:#f4f4f6;--mut:#8d9099;--card:#1c1d22;--gold:#e6bd6a;color-scheme:dark}
-          *{box-sizing:border-box;margin:0;font-family:-apple-system,"Segoe UI",Roboto,sans-serif}
-          html,body{overflow-x:hidden}
-          body{background:var(--bg);color:var(--fg);max-width:520px;margin:auto;padding:calc(12px + var(--top)) 12px calc(100px + var(--bot))}
-          button,input,select{font:inherit;color:inherit;background:var(--card);border:0;border-radius:10px;padding:9px 11px}
-          button{cursor:pointer}.p{background:var(--ac);color:#fff}
-          button.on{outline:2px solid var(--ac)}
-          .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:8px 0}
-          h1{font-size:28px;flex:1;cursor:pointer;color:var(--ac)}
-          .g{display:grid;grid-template-columns:repeat(7,1fr);text-align:center}
-          .dow{color:var(--mut);font-size:12px}
-          .d{height:56px;border-top:1px solid var(--card);padding-top:4px;cursor:pointer}
-          .d b{display:inline-block;width:30px;line-height:30px;border-radius:50%;font-weight:500}
-          .d.hol b,.d.sun b{color:var(--ac)}.d.now b{background:var(--ac);color:#fff}
-          .dot{display:inline-block;width:5px;height:5px;border-radius:50%;margin:0 1px}
-          .in,.inb{animation:fade .12s ease-out}
-          @keyframes fade{from{opacity:.3}}
-          .year{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
-          .mini{font-size:9px;cursor:pointer}.mini h4{font-size:14px;color:var(--ac)}
-          .item{background:var(--card);border-radius:12px;padding:10px;margin:6px 0;display:flex;gap:8px;align-items:center}
-          .item span{flex:1}
-          nav{position:fixed;bottom:0;left:0;right:0;display:flex;gap:4px;background:var(--bg);padding:8px 6px calc(8px + var(--bot))}
-          nav button{flex:1;min-width:0;padding:8px 2px;font-size:13px}
-          #sheet{position:fixed;left:0;right:0;bottom:0;max-width:520px;margin:auto;max-height:80vh;overflow:auto;background:var(--bg);border-radius:22px 22px 0 0;box-shadow:0 -8px 40px #0006;padding:16px 16px calc(20px + var(--bot));transform:translateY(110%);transition:transform .25s ease-out;z-index:5}
-          #sheet.open{transform:none}
-          #splash{position:fixed;inset:0;background:var(--bg);display:grid;place-items:center;z-index:20;transition:opacity .6s,transform .6s}
-          #splash.out{opacity:0;transform:scale(2.2);pointer-events:none}
-          .pad{position:relative;width:170px;height:180px;perspective:700px}
-          .page{position:absolute;inset:0;border-radius:24px;background:var(--card);text-align:center;overflow:hidden;transform-origin:top;backface-visibility:hidden;animation:flip .6s ease-in forwards}
-          .page i{display:block;background:var(--ac);color:#fff;font-style:normal;padding:10px}
-          .page strong{font-size:90px}
-          @keyframes flip{to{transform:rotateX(120deg);opacity:0}}
-          .cf{position:fixed;top:-10px;width:8px;height:14px;z-index:15;animation:fall 2.5s linear forwards}
-          @keyframes fall{to{transform:translateY(105vh) rotate(720deg)}}
-          #ring{position:fixed;inset:0;background:var(--ac);color:#fff;z-index:30;display:none;place-content:center;text-align:center;gap:20px;font-size:28px}
-          .d{height:66px;border:0;border-radius:14px;margin:2px;padding-top:3px;background:var(--card);line-height:1.1}
-          .d b{width:28px;line-height:28px;font-weight:600}
-          .d small{display:block;font-size:11px;color:var(--gold)}
-          .d.now{outline:1.5px solid var(--gold)}
-          .d.now b{background:linear-gradient(135deg,var(--ac),#ff8a5c)}
-          .d .dot,.d em{font-style:normal;font-size:11px}
-          .bn{color:var(--gold);font-family:serif;font-size:17px;text-align:center;letter-spacing:.3px;padding:6px;margin:4px 0 10px;border-block:1px solid color-mix(in srgb,var(--gold) 35%,transparent)}
-          .dow div:first-child{color:var(--ac)}
-          @media(prefers-reduced-motion:reduce){*{animation-duration:.01s!important;transition:none!important}}
+          :root{--bg:#fff;--fg:#17181c;--card:#f1f2f5;--ac:#e5383b;--gold:#a9761b;color-scheme:light dark}
+          @media(prefers-color-scheme:dark){:root{--bg:#000;--fg:#f4f4f6;--card:#1c1d22;--gold:#e6bd6a}}
+          *{box-sizing:border-box;margin:0;font-family:Roboto,sans-serif}
+          body{background:var(--bg);color:var(--fg);max-width:520px;margin:auto;padding:calc(12px + max(var(--safe-area-inset-top,0px),env(safe-area-inset-top,0px))) 10px calc(90px + max(var(--safe-area-inset-bottom,0px),env(safe-area-inset-bottom,0px)))}
+          button,textarea{font:inherit;color:inherit;background:var(--card);border:0;border-radius:12px;padding:10px 12px}
+          textarea{width:100%;margin:8px 0}
+          .p{background:var(--ac);color:#fff}
+          .row{display:flex;gap:8px;align-items:center;margin:8px 0}
+          h1,h2{flex:1;color:var(--ac);font-size:26px}
+          .g{display:grid;grid-template-columns:repeat(7,1fr);text-align:center;gap:3px}
+          .d{background:var(--card);border-radius:12px;padding:6px 0;height:62px}
+          .d small{display:block;color:var(--gold)}
+          .now{background:var(--ac);color:#fff}.now small{color:#fff}
+          .sel{outline:3px solid #ffd60a;outline-offset:-1px}
+          .has{border-bottom:3px solid var(--ac)}
+          .bn{color:var(--gold);text-align:center;padding:8px}
+          .item{background:var(--card);border-radius:12px;padding:10px;margin:6px 0;white-space:pre-wrap}
+          nav{position:fixed;left:0;right:0;bottom:0;display:flex;gap:8px;background:var(--bg);padding:8px 10px calc(8px + max(var(--safe-area-inset-bottom,0px),env(safe-area-inset-bottom,0px)))}
+          nav button{flex:1}
           </style>
           </head>
           <body>
-          <div id="splash"><div class="pad" id="pad"></div></div>
           <main id="view"></main>
-          <div id="sheet"></div>
-          <div id="ring"><div id="rt"></div><button onclick="stop()">Stop</button></div>
-          <nav>
-          <button onclick="go('month')">📅<br>Calendar</button><button onclick="go('events')">⏰<br>Events</button><button onclick="go('world')">🌍<br>World</button><button onclick="go('habit')">🔥<br>Habits</button><button onclick="showNotes()">📝<br>Notes</button><button onclick="go('set')">🎨<br>Theme</button>
-          </nav>
+          <nav><button onclick="month()">📅 Calendar</button><button onclick="notesList()">📝 Notes</button></nav>
           <script>
           const $=s=>document.querySelector(s);
-          const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}};
-          const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}if(k=='ev')setTimeout(sync)};
           const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
           const M='January February March April May June July August September October November December'.split(' ');
           const key=d=>`${d.getFullYear()}-${d.getMonth()+1}-${d.getDate()}`;
           const date=k=>{const[y,m,d]=k.split('-');return new Date(y,m-1,d)};
-          let ev=load('ev',[]),habits=load('hb',[]),notes=load('nt',{}),
-          zones=load('tz',[['India','Asia/Kolkata'],['USA (New York)','America/New_York'],['UK','Europe/London'],['Japan','Asia/Tokyo']]);
-          let now=new Date(),Y=now.getFullYear(),Mo=now.getMonth(),tab='month',sel=key(now),dir='in';
-
-          /* Holidays */
-          const FIX={'1-1':['New Year'],'1-26':['Republic Day',1950],'2-14':['Valentine’s Day'],'3-8':['Women’s Day',1975],'4-14':['Ambedkar Jayanti'],'5-1':['Labour Day'],'6-5':['Environment Day',1973],'8-15':['Independence Day',1947],'9-5':['Teachers’ Day',1962],'10-2':['Gandhi Jayanti',1948],'11-14':['Children’s Day',1964],'12-25':['Christmas']};
-          const H27={'1-14':'Makar Sankranti','2-11':'Basant Panchami','3-6':'Maha Shivratri','3-23':'Holi','4-15':'Ram Navami','4-19':'Mahavir Jayanti','5-20':'Buddha Purnima','8-17':'Raksha Bandhan','8-25':'Janmashtami','9-4':'Ganesh Chaturthi','10-9':'Dussehra','10-29':'Diwali','11-4':'Chhath Puja','11-14':'Guru Nanak Jayanti'};
-          let hijri;try{hijri=new Intl.DateTimeFormat('en-u-ca-islamic-umalqura',{month:'numeric',day:'numeric',timeZone:'UTC'})}catch(e){}
-          const ISL={'10-1':'Eid-ul-Fitr','12-10':'Bakrid','1-10':'Muharram','3-12':'Milad-un-Nabi'};
-          function easter(y){const a=y%19,b=y/100|0,c=y%100,h=(19*a+b-(b/4|0)-((b-((b+8)/25|0)+1)/3|0)+15)%30,l=(32+2*(b%4)+2*(c/4|0)-h-c%4)%7,m=(a+11*h+22*l)/451|0,n=h+l-7*m+114;return new Date(y,(n/31|0)-1,n%31+1)}
-          function hol(dt){const y=dt.getFullYear(),md=`${dt.getMonth()+1}-${dt.getDate()}`,r=[],f=FIX[md];
-           if(f&&y>=(f[1]||0))r.push(f[0]);
-           if(y==2027&&H27[md])r.push(H27[md]);
-           const e=easter(y);if(key(dt)==key(e))r.push('Easter');
-           e.setDate(e.getDate()-2);if(key(dt)==key(e))r.push('Good Friday');
-           if(hijri){const p=hijri.formatToParts(new Date(Date.UTC(y,dt.getMonth(),dt.getDate()-1,12)));
-            const g=t=>parseInt(p.find(x=>x.type==t).value),n=ISL[g('month')+'-'+g('day')];if(n)r.push(n+' (±1 din)')}
-           return r}
+          let notes={},pad='';
+          try{notes=JSON.parse(localStorage.getItem('nt'))||{};pad=localStorage.getItem('pad')||''}catch(e){}
+          let Y=new Date().getFullYear(),Mo=new Date().getMonth(),sel='';
 
           /* Bangla calendar: raat 12 baje (IST) Surya jis rashi mein, wahi mahina */
           const BM='বৈশাখ জ্যৈষ্ঠ আষাঢ় শ্রাবণ ভাদ্র আশ্বিন কার্তিক অগ্রহায়ণ পৌষ মাঘ ফাল্গুন চৈত্র'.split(' ');
@@ -119,154 +69,45 @@ jobs:
           function bang(d){const t=Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())-19800000,m=sign(t);let n=1;
            while(n<33&&sign(t-n*864e5)==m)n++;
            return{d:n,m,y:d.getFullYear()-(d.getMonth()<3||(d.getMonth()==3&&m==11)?594:593)}}
-          const on=k=>{const d=date(k);return ev.filter(e=>{const s=date(e.d);return e.d==k||(e.bd&&s.getMonth()==d.getMonth()&&s.getDate()==d.getDate()&&d>s)})};
-          const time=e=>`${e.h}:${e.m} ${e.ap}`;
-          const item=(e,extra='')=>`<div class="item"><i class="dot" style="background:${e.c}"></i><span onclick="openDay('${extra||e.d}')">${esc(e.t)}<br><small>${extra?'':e.d.split('-').reverse().join('/')+' · '}${time(e)}${e.al?' ⏰':''}${e.bd?' 🎂':''}</small></span><button onclick="openForm(${e.id})">✏️</button><button onclick="del(${e.id})">🗑️</button></div>`;
-
-          /* Views */
-          function go(t){tab=t;shut();draw();scrollTo(0,0)}
-          function draw(){({month,year,events,world,habit,set})[tab]()}
+          /* Holidays / festivals */
+          const FIX={'1-1':'New Year','1-26':'Republic Day','2-14':'Valentine’s Day','3-8':'Women’s Day','4-14':'Ambedkar Jayanti','5-1':'Labour Day','6-5':'Environment Day','8-15':'Independence Day','9-5':'Teachers’ Day','10-2':'Gandhi Jayanti','11-14':'Children’s Day','12-25':'Christmas'};
+          const H27={'1-14':'Makar Sankranti','2-11':'Basant Panchami','3-6':'Maha Shivratri','3-23':'Holi','4-15':'Ram Navami','4-19':'Mahavir Jayanti','5-20':'Buddha Purnima','8-17':'Raksha Bandhan','8-25':'Janmashtami','9-4':'Ganesh Chaturthi','10-9':'Dussehra','10-29':'Diwali','11-4':'Chhath Puja','11-14':'Guru Nanak Jayanti'};
+          function hol(d){const md=`${d.getMonth()+1}-${d.getDate()}`,r=[];
+           if(FIX[md])r.push(FIX[md]);
+           if(d.getFullYear()==2027&&H27[md])r.push(H27[md]);
+           return r}
+          function todayCard(){const d=new Date(),x=bang(d),e=hol(d),n=notes[key(d)]?.text;
+           return `<div class="item" onclick="openDay('${key(d)}')"><b>Aaj: ${d.toLocaleDateString('en-IN',{weekday:'long',day:'numeric',month:'long',year:'numeric'})}</b>
+          ${bnum(x.d)} ${BM[x.m]} ${bnum(x.y)}${e.length?'\n🎉 '+e.join(', '):''}${n?'\n📝 '+esc(n):''}</div>`}
           function month(){
            const first=new Date(Y,Mo,1).getDay(),days=new Date(Y,Mo+1,0).getDate();
-           let h=`<div class="row"><h1 onclick="go('year')">${M[Mo]} ${Y}</h1><button onclick="move(-1)">‹</button><button onclick="today()">Today</button><button onclick="move(1)">›</button></div>
-           <div class="row"><button class="p" onclick="bday()">🎂 Birthday</button><input type="date" min="1926-01-01" max="2126-12-31" onchange="jump(this.value)" aria-label="Date par jao"></div>`;
-           ev.filter(e=>e.cd&&date(e.d)>=date(key(new Date()))).forEach(e=>h+=`<div class="item" onclick="jump('${e.d}')">⏳ ${esc(e.t)}: ${Math.round((date(e.d)-date(key(new Date())))/864e5)} din baaki</div>`);
-           h+=`<div class="bn">${(()=>{const a=bang(new Date(Y,Mo,1)),b=bang(new Date(Y,Mo,days));return `${BM[a.m]} – ${BM[b.m]} ${bnum(b.y)}`})()}</div>
-           <div class="g dow">${['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].map(x=>`<div>${x}</div>`).join('')}</div><div class="g ${dir}" id="grid">${'<div></div>'.repeat(first)}`;
-           for(let i=1;i<=days;i++){const dt=new Date(Y,Mo,i),k=key(dt);
-            h+=`<div class="d ${hol(dt).length?'hol':''} ${dt.getDay()?'':'sun'} ${k==key(new Date())?'now':''}" onclick="openDay('${k}')"><b>${i}</b><small>${bnum(bang(dt).d)}</small>${on(k).slice(0,3).map(e=>`<i class="dot" style="background:${e.c}"></i>`).join('')}<em>${notes[k]?.mood||''}</em></div>`}
-           h+='</div>';
-           for(let i=1;i<=days;i++){const n=hol(new Date(Y,Mo,i));if(n.length)h+=`<div class="item" onclick="openDay('${Y}-${Mo+1}-${i}')">${i} ${M[Mo]}: ${n.join(', ')}</div>`}
-           $('#view').innerHTML=h;
-           let x;$('#grid').ontouchstart=e=>x=e.touches[0].clientX;
-           $('#grid').ontouchend=e=>{const dx=e.changedTouches[0].clientX-x;if(Math.abs(dx)>60)move(dx<0?1:-1)}
-          }
-          function move(n){const d=new Date(Y,Mo+n,1);if(d.getFullYear()<1926||d.getFullYear()>2126)return;dir=n>0?'in':'inb';Y=d.getFullYear();Mo=d.getMonth();month()}
-          function today(){const d=new Date();Y=d.getFullYear();Mo=d.getMonth();month()}
-          function jump(v){if(!v)return;const d=date(v);if(d.getFullYear()<1926||d.getFullYear()>2126)return;Y=d.getFullYear();Mo=d.getMonth();tab='month';month();openDay(key(d))}
-          function year(){
-           let h=`<div class="row"><h1>${Y}</h1><select onchange="Y=+this.value;year()">${Array.from({length:201},(_,i)=>`<option ${1926+i==Y?'selected':''}>${1926+i}</option>`).join('')}</select></div><div class="year in">`;
-           M.forEach((n,m)=>{h+=`<div class="mini" onclick="Mo=${m};go('month')"><h4>${n.slice(0,3)}</h4><div class="g">${'<span></span>'.repeat(new Date(Y,m,1).getDay())}`;
-            for(let i=1;i<=new Date(Y,m+1,0).getDate();i++)h+=`<span>${i}</span>`;h+='</div></div>'});
-           $('#view').innerHTML=h+'</div>'}
-
-          /* Day panel + event form */
-          function openDay(k){sel=k;const d=date(k),list=on(k),n=notes[k]||{};
-           $('#sheet').innerHTML=`<div class="row"><h2 style="flex:1">${d.toDateString()}</h2><button onclick="shut()">✕</button></div>
-           <div class="bn">${bnum(bang(d).d)} ${BM[bang(d).m]} ${bnum(bang(d).y)}</div>
-           ${hol(d).map(x=>`<div class="item">🎉 ${x}</div>`).join('')}${list.map(e=>item(e,k)).join('')||'<p>Koi event nahi. Naya add karo.</p>'}
-           <div class="row"><button class="p" onclick="openForm()">+ Event / Alarm</button></div>
-           <div class="row">${['😀','🙂','😐','😴','🤩'].map(m=>`<button class="mood ${n.mood==m?'on':''}" onclick="mood('${m}')">${m}</button>`).join('')}<button onclick="mood('')">🚫 Emoji hatao</button></div>
-           <input id="note" style="width:100%" placeholder="Is din ka note" value="${esc(n.text||'')}">
-           <div class="row"><button class="p" id="ns" onclick="saveNote()">💾 Note save karo</button><button onclick="$('#note').value='';saveNote()">🗑️ Note hatao</button></div>`;
-           $('#sheet').classList.add('open');
-           if(list.some(e=>e.bd))party()}
-          const shut=()=>$('#sheet').classList.remove('open');
-          function mood(m){const n=(notes[sel]??={});
-           if(!m||n.mood==m)delete n.mood;else n.mood=m;
-           save('nt',notes);
-           document.querySelectorAll('.mood').forEach(b=>b.classList.toggle('on',b.textContent==n.mood));
-           if(tab=='month')month()}
-          function saveNote(){(notes[sel]??={}).text=$('#note').value;save('nt',notes);$('#note').blur();$('#ns').textContent='✅ Save ho gaya';setTimeout(()=>{const b=$('#ns');if(b)b.textContent='💾 Note save karo'},1500)}
-          function showNotes(){
-           const L=Object.entries(notes).filter(([k,n])=>n.text||n.mood).sort((a,b)=>date(b[0])-date(a[0]));
-           shut();
-           $('#sheet').innerHTML=`<div class="row"><h2 style="flex:1">📝 Mere notes</h2><button onclick="shut()">✕</button></div>
-           ${L.map(([k,n])=>`<div class="item"><span onclick="openDay('${k}')"><small>${date(k).toDateString()}</small><br>${n.mood||''} ${esc(n.text||'')}</span><button onclick="delNote('${k}')">🗑️</button></div>`).join('')||'<p>Abhi koi note nahi. Kisi date par tap karke likho.</p>'}`;
-           requestAnimationFrame(()=>$('#sheet').classList.add('open'))}
-          function delNote(k){delete notes[k];save('nt',notes);if(tab=='month')month();showNotes()}
-          const opts=(a,s)=>a.map(x=>`<option ${x==s?'selected':''}>${x}</option>`).join('');
-          function openForm(id){const e=ev.find(x=>x.id==id)||{d:sel,t:'',h:9,m:'00',ap:'AM',c:'#2f80ed',al:true};
-           $('#sheet').innerHTML=`<h2>${id?'Event badlo':'Naya event'}</h2>
-           <div class="row"><input id="t" placeholder="Event ka naam" value="${esc(e.t)}" style="flex:1"><input id="c" type="color" value="${e.c}"></div>
-           <div class="row"><input id="dd" type="date" value="${e.d.split('-').map(x=>x.padStart(2,'0')).join('-')}"></div>
-           <div class="row"><select id="h">${opts([1,2,3,4,5,6,7,8,9,10,11,12],e.h)}</select><select id="m">${opts(Array.from({length:60},(_,i)=>String(i).padStart(2,'0')),e.m)}</select><select id="ap">${opts(['AM','PM'],e.ap)}</select></div>
-           ${[['al','⏰ Alarm bajao'],['bd','🎂 Birthday (har saal)'],['cd','⏳ Countdown dikhao']].map(([f,l])=>`<label class="row"><input type="checkbox" id="${f}" ${e[f]?'checked':''}> ${l}</label>`).join('')}
-           <p id="err" style="color:var(--ac)"></p>
-           <div class="row"><button class="p" onclick="put(${id||0})">Save</button><button onclick="shut()">Cancel</button></div>`;
-           $('#sheet').classList.add('open')}
-          function put(id){const v=i=>$('#'+i).value,c=i=>$('#'+i).checked;if(!v('t').trim()||!v('dd'))return $('#t').focus();
-           const e={id:id||Date.now(),d:key(date(v('dd'))),t:v('t'),h:+v('h'),m:v('m'),ap:v('ap'),c:v('c'),al:c('al'),bd:c('bd'),cd:c('cd')};
-           if(e.al&&!e.bd){const w=date(e.d);w.setHours(e.h%12+(e.ap=='PM'?12:0),+e.m,0,0);
-            if(w<=new Date()){$('#err').textContent='Ye time nikal chuka hai. AM/PM aur date check karo.';return}}
-           ev=ev.filter(x=>x.id!=id).concat(e);save('ev',ev);draw();openDay(e.d);}
-          function del(id){ev=ev.filter(x=>x.id!=id);save('ev',ev);draw();if($('#sheet').classList.contains('open'))openDay(sel)}
-
-          function events(){$('#view').innerHTML=`<div class="row"><h1>Events</h1><button class="p" onclick="sel=key(new Date());openForm()">+ Add</button></div><input style="width:100%" placeholder="Search" oninput="find(this.value)"><div id="list" class="in"></div>`;find('')}
-          function find(q){$('#list').innerHTML=ev.filter(e=>e.t.toLowerCase().includes(q.toLowerCase())).sort((a,b)=>date(a.d)-date(b.d)).map(e=>item(e)).join('')||'<p class="row">Koi event nahi mila.</p>'}
-
-          /* World clock */
-          const C='India:Asia/Kolkata,Pakistan:Asia/Karachi,Bangladesh:Asia/Dhaka,Nepal:Asia/Kathmandu,Sri Lanka:Asia/Colombo,China:Asia/Shanghai,Japan:Asia/Tokyo,South Korea:Asia/Seoul,Singapore:Asia/Singapore,Thailand:Asia/Bangkok,UAE:Asia/Dubai,Saudi Arabia:Asia/Riyadh,Qatar:Asia/Qatar,UK:Europe/London,France:Europe/Paris,Germany:Europe/Berlin,Italy:Europe/Rome,Russia (Moscow):Europe/Moscow,South Africa:Africa/Johannesburg,Egypt:Africa/Cairo,USA (New York):America/New_York,USA (California):America/Los_Angeles,Canada (Toronto):America/Toronto,Brazil:America/Sao_Paulo,Australia (Sydney):Australia/Sydney,New Zealand:Pacific/Auckland'.split(',').map(x=>x.split(':'));
-          function world(){$('#view').innerHTML=`<h1>World Clock</h1><div class="row"><select id="z" style="flex:1">${C.map(([n,z])=>`<option value="${z}">${n}</option>`).join('')}</select><button class="p" onclick="addZ()">Add</button></div><div id="clk" class="in"></div>`;tickZ()}
-          function addZ(){const s=$('#z'),z=s.value;if(!zones.some(x=>x[1]==z))zones.push([s.selectedOptions[0].text,z]);save('tz',zones);tickZ()}
-          function tickZ(){const b=$('#clk');if(b)b.innerHTML=zones.map(([n,z],i)=>`<div class="item"><span>${n}<br><small>${new Date().toLocaleDateString('en-IN',{timeZone:z,weekday:'short',day:'numeric',month:'short'})}</small></span><b>${new Date().toLocaleTimeString('en-US',{timeZone:z,hour:'numeric',minute:'2-digit',second:'2-digit'})}</b><button onclick="zones.splice(${i},1);save('tz',zones);tickZ()">✕</button></div>`).join('')}
-
-          /* Habits */
-          function habit(){const t=key(new Date());
-           $('#view').innerHTML=`<h1>Habits</h1><div class="row"><input id="hn" placeholder="Nayi habit" style="flex:1"><button class="p" onclick="addH()">Add</button></div><div class="in">${habits.map((h,i)=>{let s=0,d=new Date();if(!h.days.includes(t))d.setDate(d.getDate()-1);while(h.days.includes(key(d))){s++;d.setDate(d.getDate()-1)}
-           return`<div class="item"><span>${esc(h.n)}<br><small>🔥 ${s} din</small></span><button onclick="tick(${i})">${h.days.includes(t)?'✅':'⬜'}</button><button onclick="habits.splice(${i},1);save('hb',habits);habit()">🗑️</button></div>`}).join('')}</div>`}
-          function addH(){const n=$('#hn').value.trim();if(n){habits.push({n,days:[]});save('hb',habits);habit()}}
-          function tick(i){const d=habits[i].days,t=key(new Date()),p=d.indexOf(t);p<0?d.push(t):d.splice(p,1);save('hb',habits);habit()}
-
-          /* Theme */
-          function theme(){document.documentElement.classList.toggle('dark',load('dark',matchMedia('(prefers-color-scheme: dark)').matches));document.documentElement.style.setProperty('--ac',load('ac','#e5383b'))}
-          function set(){$('#view').innerHTML=`<h1>Theme</h1><div class="row"><button onclick="save('dark',!document.documentElement.classList.contains('dark'));theme()">🌓 Dark / Light</button><input type="color" value="${load('ac','#e5383b')}" oninput="save('ac',this.value);theme()" aria-label="Theme color"></div><div class="row"><button onclick="testAlarm()">⏰ Clock alarm test</button></div><div id="st"></div>`;showStatus()}
-          function party(){for(let i=0;i<60;i++){const p=document.createElement('i');p.className='cf';p.style.cssText=`left:${Math.random()*100}vw;background:hsl(${Math.random()*360} 90% 55%);animation-delay:${Math.random()}s`;document.body.append(p);setTimeout(()=>p.remove(),3600)}}
-
-          /* Alarm */
-          let ac,beep,fired=load('fired',[]);
-          addEventListener('pointerdown',()=>{ac??=new(window.AudioContext||window.webkitAudioContext)();ac.resume()});
-          function sound(){if(!ac)return;const o=ac.createOscillator();o.frequency.value=880;o.connect(ac.destination);o.start();o.stop(ac.currentTime+.4);navigator.vibrate?.(400)}
-          function stop(){clearInterval(beep);$('#ring').style.display='none'}
-          setInterval(()=>{const n=new Date(),k=key(n);if(tab=='world')tickZ();
-           on(k).forEach(e=>{const h=e.h%12+(e.ap=='PM'?12:0),id=e.id+'@'+k+time(e);
-            if(!window.Capacitor&&e.al&&h==n.getHours()&&+e.m==n.getMinutes()&&!fired.includes(id)){fired.push(id);save('fired',fired.slice(-50));
-             $('#rt').textContent='⏰ '+e.t+' · '+time(e);$('#ring').style.display='grid';clearInterval(beep);sound();beep=setInterval(sound,800)}})},1000);
-
-          /* Birthdays */
-          function bday(){
-           const t=new Date(),soon=[];
-           for(let i=0;i<=7;i++){const d=new Date(t.getFullYear(),t.getMonth(),t.getDate()+i);on(key(d)).filter(e=>e.bd).forEach(e=>soon.push([i,e]))}
-           $('#sheet').innerHTML=`<div class="row"><h2 style="flex:1">🎂 Birthday add karo</h2><button onclick="shut()">✕</button></div>
-           ${soon.map(([i,e])=>`<div class="item">🎉 ${esc(e.t)}: ${i?i+' din baad':'aaj!'}</div>`).join('')}
-           <div class="row"><input id="bn" placeholder="Naam" style="flex:1"></div>
-           <div class="row"><label>Janam tareekh <input id="bdt" type="date"></label></div>
-           <div class="row"><button class="p" onclick="saveB()">Save</button><button onclick="shut()">Baad mein</button></div>
-           ${ev.filter(e=>e.bd).map(e=>`<div class="item"><span>${esc(e.t)}<br><small>${date(e.d).toLocaleDateString('en-IN',{day:'numeric',month:'long'})}</small></span>${window.Capacitor?'':`<button onclick="ics(${e.id})">📲 Phone reminder</button>`}<button onclick="del(${e.id});bday()">🗑️</button></div>`).join('')}`;
-           $('#sheet').classList.add('open');
-           if(soon.some(x=>!x[0]))party()}
-          function saveB(){const n=$('#bn').value.trim(),v=$('#bdt').value;if(!n||!v)return $('#bn').focus();
-           ev.push({id:Date.now(),d:key(date(v)),t:n,h:9,m:'00',ap:'AM',c:'#e83e8c',al:true,bd:true});save('ev',ev);draw();bday()}
-          function ics(id){const e=ev.find(x=>x.id==id),d=date(e.d),p=x=>String(x).padStart(2,'0'),day=`${d.getFullYear()}${p(d.getMonth()+1)}${p(d.getDate())}`;
-           const txt=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//MeraCalendar//EN','BEGIN:VEVENT',`UID:${e.id}@meracalendar`,`DTSTAMP:${new Date().toISOString().replace(/[-:]|\.\d+/g,'')}`,`DTSTART;VALUE=DATE:${day}`,'RRULE:FREQ=YEARLY',`SUMMARY:Birthday: ${e.t.replace(/([,;\\])/g,'\\$1')}`,'BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:Birthday','TRIGGER:PT9H','END:VALARM','END:VEVENT','END:VCALENDAR'].join('\r\n');
-           const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:'text/calendar'}));a.download='birthday.ics';a.click()}
-
-          /* App alarm ko yaad rakhti hai aur 12 ghante pehle Clock app ko bhejti hai */
-          const nat=()=>window.Capacitor?.Plugins?.Alarm;
-          const toast=t=>{const d=document.createElement('div');d.className='item';d.textContent=t;d.style.cssText='position:fixed;left:12px;right:12px;top:calc(12px + var(--top));z-index:40;border:1px solid var(--ac)';document.body.append(d);setTimeout(()=>d.remove(),4000)};
-          async function sync(){const A=nat();if(!A)return;
-           try{const list=ev.filter(e=>e.al).map(e=>{const d=date(e.d);d.setHours(e.h%12+(e.ap=='PM'?12:0),+e.m,0,0);
-             return{id:e.id%2147483647,at:d.getTime(),msg:e.t,yearly:!!e.bd}});
-            await A.hold({list:JSON.stringify(list)})}catch(x){toast('Alarm error: '+x.message)}}
-          function testAlarm(){const A=nat();if(!A)return toast('Nayi APK install karo');
-           A.test().then(()=>toast('Ab app band karo. 1 minute baad Clock app mein Test alarm dikhna chahiye.')).catch(x=>toast(x.message))}
-          async function showStatus(){const A=nat(),b=$('#st');if(!A||!b)return;const x=await A.status();
-           const t=v=>v?new Date(v).toLocaleString('en-IN'):'abhi nahi';
-           b.innerHTML=`<div class="item"><span>${x.overlay?'✅':'❌'} Display over other apps</span><button onclick="nat().fix({what:'overlay'})">Kholo</button></div>
-           <div class="item"><span>Autostart / background pop-up (khud check karo)</span><button onclick="nat().fix({what:'app'})">Kholo</button></div>
-           <p class="row">Clock ko aakhri baar bheja: ${t(x.last)}<br>Aakhri error: ${esc(x.error||'koi nahi')}</p>`}
-          document.addEventListener('visibilitychange',()=>{if(!document.hidden){sync();showStatus()}});
-          setTimeout(sync,1000);
-          async function askPerm(){const A=nat();if(!A||(await A.status()).overlay)return;
-           $('#sheet').innerHTML=`<h2>Ek permission chahiye</h2><p class="row">Alarm ko Clock app mein apne aap lagane ke liye "Display over other apps" on karo. Agli screen par Mera Calendar ko allow karke wapas aao.</p><div class="row"><button class="p" onclick="nat().fix({what:'overlay'});shut()">Permission do</button><button onclick="shut()">Baad mein</button></div>`;
-           $('#sheet').classList.add('open')}
-          setTimeout(askPerm,3500);
-
-          /* Opening animation */
-          theme();draw();
-          $('#pad').innerHTML=[0,1,2,3].map(i=>{const d=new Date();d.setDate(d.getDate()-i);return`<div class="page" style="animation-delay:${(3-i)*.35+.3}s;${i?'':'animation:none'}"><i>${M[d.getMonth()]}</i><strong>${d.getDate()}</strong></div>`}).join('');
-          setTimeout(()=>$('#splash').classList.add('out'),2000);
-          setTimeout(async()=>{if(!window.Capacitor?.Plugins?.Alarm||(await window.Capacitor.Plugins.Alarm.status()).overlay)bday()},2500);
+           const a=bang(new Date(Y,Mo,1)),b=bang(new Date(Y,Mo,days));
+           let h=todayCard()+`<div class="row"><h1>${M[Mo]} ${Y}</h1><button onclick="move(-1)">‹</button><button onclick="today()">Today</button><button onclick="move(1)">›</button></div>
+           <div class="bn">${BM[a.m]} – ${BM[b.m]} ${bnum(b.y)}</div>
+           <div class="g">${['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].map(x=>`<small>${x}</small>`).join('')}${'<span></span>'.repeat(first)}`;
+           for(let i=1;i<=days;i++){const d=new Date(Y,Mo,i),k=key(d);
+            h+=`<div class="d ${k==key(new Date())?'now':''} ${notes[k]?.text?'has':''} ${k==sel?'sel':''}" onclick="openDay('${k}')"><b>${i}</b><small>${bnum(bang(d).d)}</small></div>`}
+           h+='</div><div id="day"></div>';
+           for(let i=1;i<=days;i++){const e=hol(new Date(Y,Mo,i));if(e.length)h+=`<div class="item">${i} ${M[Mo]}: ${e.join(', ')}</div>`}
+           $('#view').innerHTML=h}
+          function move(n){const d=new Date(Y,Mo+n,1);Y=d.getFullYear();Mo=d.getMonth();month()}
+          function today(){Y=new Date().getFullYear();Mo=new Date().getMonth();month()}
+          function openDay(k){const d=date(k),x=bang(d);sel=k;Y=d.getFullYear();Mo=d.getMonth();month();
+           $('#day').innerHTML=`<div class="row"><h2>${d.toDateString()}</h2><button onclick="sel='';month()">✕</button></div>
+           <div class="bn">${bnum(x.d)} ${BM[x.m]} ${bnum(x.y)}</div>
+           ${hol(d).map(e=>`<div class="item">🎉 ${e}</div>`).join('')}
+           <textarea id="t" rows="8" placeholder="Is din ka note">${esc(notes[k]?.text||'')}</textarea>
+           <button class="p" onclick="saveDay('${k}',this)">💾 Save</button>`;
+           $('#day').scrollIntoView?.({block:'nearest'})}
+          function store(k,v,btn){try{localStorage.setItem(k,v);btn.textContent='✅ Save ho gaya'}catch(e){btn.textContent='❌ Save nahi hua'}}
+          function saveDay(k,btn){(notes[k]??={}).text=$('#t').value;store('nt',JSON.stringify(notes),btn)}
+          function savePad(btn){pad=$('#pad').value;store('pad',pad,btn)}
+          function notesList(){
+           const L=Object.entries(notes).filter(([k,n])=>n.text).sort((a,b)=>date(b[0])-date(a[0]));
+           $('#view').innerHTML=`<h1>Notes</h1><textarea id="pad" rows="10" placeholder="Yahan kuch bhi likho">${esc(pad)}</textarea>
+           <button class="p" onclick="savePad(this)">💾 Save</button>
+           ${L.map(([k,n])=>`<div class="item" onclick="openDay('${k}')"><small>${date(k).toDateString()}</small>\n${esc(n.text)}</div>`).join('')}`}
+          month();
           </script>
           </body>
           </html>
@@ -277,203 +118,6 @@ jobs:
           npm install @capacitor/core@8 @capacitor/cli@8 @capacitor/android@8
           npx cap init "Mera Calendar" com.mera.calendar --web-dir=www
           npx cap add android
-          python3 - <<'EOF_MF'
-          p='android/app/src/main/AndroidManifest.xml'
-          s=open(p).read()
-          names=['com.android.alarm.permission.SET_ALARM','android.permission.SYSTEM_ALERT_WINDOW','android.permission.USE_EXACT_ALARM','android.permission.SCHEDULE_EXACT_ALARM','android.permission.RECEIVE_BOOT_COMPLETED']
-          s=s.replace('<application',''.join('<uses-permission android:name="%s" />\n    '%n for n in names)+'<application',1)
-          s=s.replace('</application>','<receiver android:name=".ClockReceiver" android:exported="false"><intent-filter><action android:name="android.intent.action.BOOT_COMPLETED" /><action android:name="android.intent.action.MY_PACKAGE_REPLACED" /></intent-filter></receiver>\n    </application>')
-          open(p,'w').write(s)
-          EOF_MF
-          J=android/app/src/main/java/com/mera/calendar
-          cat > $J/MainActivity.java <<'EOF_MAIN'
-          package com.mera.calendar;
-          import android.os.Bundle;
-          import com.getcapacitor.BridgeActivity;
-          public class MainActivity extends BridgeActivity {
-            static boolean visible;
-            static long pausedAt;
-            @Override public void onCreate(Bundle b) { registerPlugin(AlarmPlugin.class); super.onCreate(b); }
-            @Override public void onResume() { super.onResume(); visible = true; }
-            @Override public void onPause() { visible = false; pausedAt = System.currentTimeMillis(); super.onPause(); }
-          }
-          EOF_MAIN
-          cat > $J/AlarmPlugin.java <<'EOF_PLUGIN'
-          package com.mera.calendar;
-          import android.content.Intent;
-          import android.content.SharedPreferences;
-          import android.net.Uri;
-          import android.provider.Settings;
-          import com.getcapacitor.JSObject;
-          import com.getcapacitor.Plugin;
-          import com.getcapacitor.PluginCall;
-          import com.getcapacitor.PluginMethod;
-          import com.getcapacitor.annotation.CapacitorPlugin;
-          @CapacitorPlugin(name = "Alarm")
-          public class AlarmPlugin extends Plugin {
-            @PluginMethod public void hold(PluginCall call) {
-              try { ClockReceiver.apply(getContext(), call.getString("list", "[]")); call.resolve(); }
-              catch (Exception e) { call.reject(e.toString()); }
-            }
-            @PluginMethod public void test(PluginCall call) {
-              try { ClockReceiver.wake(getContext(), 999999, System.currentTimeMillis() + 60000, 0, "Test", false); call.resolve(); }
-              catch (Exception e) { call.reject(e.toString()); }
-            }
-            @PluginMethod public void status(PluginCall call) {
-              SharedPreferences p = ClockReceiver.prefs(getContext());
-              JSObject r = new JSObject();
-              r.put("overlay", Settings.canDrawOverlays(getContext()));
-              r.put("last", p.getLong("last", 0));
-              r.put("error", p.getString("error", ""));
-              call.resolve(r);
-            }
-            @PluginMethod public void fix(PluginCall call) {
-              String action = "overlay".equals(call.getString("what", "app"))
-                ? Settings.ACTION_MANAGE_OVERLAY_PERMISSION : Settings.ACTION_APPLICATION_DETAILS_SETTINGS;
-              Intent i = new Intent(action, Uri.parse("package:" + getContext().getPackageName()));
-              getContext().startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
-              call.resolve();
-            }
-          }
-          EOF_PLUGIN
-          cat > $J/ClockReceiver.java <<'EOF_CLOCK'
-          package com.mera.calendar;
-          import android.app.AlarmManager;
-          import android.app.PendingIntent;
-          import android.content.BroadcastReceiver;
-          import android.content.Context;
-          import android.content.Intent;
-          import android.content.SharedPreferences;
-          import android.os.Handler;
-          import android.os.Looper;
-          import android.provider.AlarmClock;
-          import android.provider.Settings;
-          import android.widget.Toast;
-          import java.util.ArrayList;
-          import java.util.Calendar;
-          import java.util.HashSet;
-          import java.util.Iterator;
-          import org.json.JSONArray;
-          import org.json.JSONException;
-          import org.json.JSONObject;
-          public class ClockReceiver extends BroadcastReceiver {
-            static final int FLAGS = PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE;
-            static final long BEFORE = 43200000L;
-            static long stayUntil;
-            static SharedPreferences prefs(Context c) { return c.getSharedPreferences("clock", 0); }
-            static long nextYear(long at) { Calendar k = Calendar.getInstance(); k.setTimeInMillis(at); k.add(Calendar.YEAR, 1); return k.getTimeInMillis(); }
-            static Intent make(Context c) { return new Intent(c, ClockReceiver.class).setAction("SET"); }
-            static void wake(Context c, int id, long when, long at, String msg, boolean yearly) {
-              Intent i = make(c).putExtra("id", id).putExtra("at", at).putExtra("msg", msg).putExtra("yearly", yearly);
-              c.getSystemService(AlarmManager.class)
-                .setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, when, PendingIntent.getBroadcast(c, id, i, FLAGS));
-            }
-            // app chal rahi thi to Clock khulne ke turant baad wapas app par
-            static void back(Context c) {
-              if (System.currentTimeMillis() < stayUntil) return;
-              if (!MainActivity.visible && System.currentTimeMillis() - MainActivity.pausedAt > 5000) return;
-              new Handler(Looper.getMainLooper()).postDelayed(() -> {
-                if (System.currentTimeMillis() < stayUntil) return;
-                c.startActivity(new Intent(c, MainActivity.class)
-                  .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_REORDER_TO_FRONT));
-              }, 600);
-            }
-            static String label(String msg, int id) { return msg + " [" + (id % 10000) + "]"; }
-            // badle ya delete hue alarm ke liye Clock ki list kholta hai, user khud hatata hai
-            static void cancelOld(Context c, JSONArray list) throws JSONException {
-              JSONObject live = new JSONObject(prefs(c).getString("live", "{}"));
-              HashSet<String> sent = new HashSet<>(prefs(c).getStringSet("sent", new HashSet<>()));
-              ArrayList<String> ids = new ArrayList<>();
-              for (Iterator<String> it = live.keys(); it.hasNext();) ids.add(it.next());
-              long now = System.currentTimeMillis();
-              String remove = "";
-              for (String key : ids) {
-                JSONObject v = live.getJSONObject(key);
-                long at = v.getLong("at");
-                boolean same = false;
-                for (int n = 0; n < list.length(); n++) {
-                  JSONObject o = list.getJSONObject(n);
-                  if (o.getInt("id") != Integer.parseInt(key)) continue;
-                  long next = o.getLong("at");
-                  while (o.optBoolean("yearly") && next <= now) next = nextYear(next);
-                  same = next == at && o.getString("msg").equals(v.getString("msg"));
-                }
-                if (at > now && same) continue;
-                live.remove(key);
-                if (at <= now) continue;
-                sent.remove(key + "@" + at);
-                Calendar k = Calendar.getInstance();
-                k.setTimeInMillis(at);
-                remove += String.format("\n%02d:%02d ", k.get(Calendar.HOUR_OF_DAY), k.get(Calendar.MINUTE))
-                  + label(v.getString("msg"), Integer.parseInt(key));
-              }
-              prefs(c).edit().putString("live", live.toString()).putStringSet("sent", sent).apply();
-              if (remove.isEmpty()) return;
-              try {
-                c.startActivity(new Intent(AlarmClock.ACTION_SHOW_ALARMS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
-                stayUntil = System.currentTimeMillis() + 30000;
-                Toast.makeText(c, "Yeh purana alarm delete karo:" + remove, Toast.LENGTH_LONG).show();
-              } catch (Exception e) { prefs(c).edit().putString("error", "Clock nahi khula: " + e).apply(); }
-            }
-            static void apply(Context c, String json) throws JSONException {
-              AlarmManager am = c.getSystemService(AlarmManager.class);
-              JSONArray old = new JSONArray(prefs(c).getString("list", "[]"));
-              for (int n = 0; n < old.length(); n++)
-                am.cancel(PendingIntent.getBroadcast(c, old.getJSONObject(n).getInt("id"), make(c), FLAGS));
-              JSONArray list = new JSONArray(json);
-              cancelOld(c, list);
-              long now = System.currentTimeMillis();
-              int queued = 0;
-              for (int n = 0; n < list.length(); n++) {
-                JSONObject o = list.getJSONObject(n);
-                int id = o.getInt("id");
-                long at = o.getLong("at");
-                boolean yearly = o.optBoolean("yearly");
-                while (yearly && at <= now) at = nextYear(at);
-                if (at <= now) continue;
-                if (prefs(c).getStringSet("sent", new HashSet<>()).contains(id + "@" + at)) {
-                  if (!yearly) continue;
-                  at = nextYear(at);
-                }
-                wake(c, id, Math.max(at - BEFORE, now + 3000 + 4000L * queued++), at, o.getString("msg"), yearly);
-              }
-              prefs(c).edit().putString("list", json).apply();
-            }
-            @Override public void onReceive(Context c, Intent i) {
-              try {
-                if (!"SET".equals(i.getAction())) { apply(c, prefs(c).getString("list", "[]")); return; }
-                int id = i.getIntExtra("id", 0);
-                long now = System.currentTimeMillis(), at = i.getLongExtra("at", 0);
-                boolean test = at == 0;
-                if (test) at = now + 180000;
-                if (at <= now) return;
-                if (!Settings.canDrawOverlays(c) && !MainActivity.visible) {
-                  prefs(c).edit().putString("error", "Display over other apps permission nahi hai").apply();
-                  return;
-                }
-                Calendar k = Calendar.getInstance();
-                k.setTimeInMillis(at);
-                back(c);
-                c.startActivity(new Intent(AlarmClock.ACTION_SET_ALARM)
-                  .putExtra(AlarmClock.EXTRA_HOUR, k.get(Calendar.HOUR_OF_DAY))
-                  .putExtra(AlarmClock.EXTRA_MINUTES, k.get(Calendar.MINUTE))
-                  .putExtra(AlarmClock.EXTRA_MESSAGE, label(i.getStringExtra("msg"), id))
-                  .putExtra(AlarmClock.EXTRA_SKIP_UI, true)
-                  .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
-                HashSet<String> sent = new HashSet<>(prefs(c).getStringSet("sent", new HashSet<>()));
-                if (!test) {
-                  sent.add(id + "@" + at);
-                  JSONObject live = new JSONObject(prefs(c).getString("live", "{}"));
-                  live.put(String.valueOf(id), new JSONObject().put("at", at).put("msg", i.getStringExtra("msg")));
-                  prefs(c).edit().putString("live", live.toString()).apply();
-                }
-                prefs(c).edit().putStringSet("sent", sent).putLong("last", now).remove("error").apply();
-                if (i.getBooleanExtra("yearly", false))
-                  wake(c, id, nextYear(at) - BEFORE, nextYear(at), i.getStringExtra("msg"), true);
-              } catch (Exception e) { prefs(c).edit().putString("error", e.toString()).apply(); }
-            }
-          }
-          EOF_CLOCK
       - name: Build APK
         run: |
           # Maven Central 429 de to Google ka mirror pehle use ho
