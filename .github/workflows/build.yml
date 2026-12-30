@@ -83,7 +83,7 @@ jobs:
           /* Fixed din: [naam, kis saal se] */
           const FIX={'1-1':['New Year'],'1-12':['Vivekananda Jayanti'],'1-23':['Netaji Jayanti'],'1-26':['Republic Day',1950],'2-14':['Valentine’s Day'],'3-8':['Women’s Day',1911],'4-14':['Ambedkar Jayanti'],'5-1':['May Day'],'6-5':['Environment Day',1973],'7-6':['Syama Prasad Jayanti'],'8-15':['Independence Day',1947],'9-5':['Teachers’ Day',1962],'10-2':['Gandhi Jayanti'],'11-14':['Children’s Day',1957],'11-15':['Birsa Munda Jayanti'],'12-25':['Christmas']};
           /* Tithi wale tyohaar: [naam, mahina, tithi, samay] ; samay 0=subah 1=dopahar 2=shaam 3=raat */
-          const TT=[['Saraswati Puja',10,5,0],['Maha Shivratri',10,29,3],['Doljatra',11,15,0],['Ram Navami',0,9,1],['Mahavir Jayanti',0,13,0],['Buddha Purnima',1,15,0],['Rathayatra',3,2,0],['Raksha Bandhan',4,15,0],['Janmashtami',4,23,0],['Ganesh Chaturthi',5,4,1],['Mahalaya',5,30,1],['Durga Shashthi',6,6,4],['Maha Saptami',6,7,4],['Maha Ashtami',6,8,4],['Maha Navami',6,9,4],['Dussehra',6,10,4],['Lakshmi Puja',6,15,2],['Kali Puja',6,30,3],['Bhai Phonta',7,2,0],['Chhath Puja',7,6,2],['Jagaddhatri Puja',7,9,0],['Guru Nanak Jayanti',7,15,0]];
+          const TT=[['Saraswati Puja',10,5,0],['Maha Shivratri',10,29,3],['Doljatra',11,15,0],['Ram Navami',0,9,1],['Mahavir Jayanti',0,13,0],['Buddha Purnima',1,15,0],['Rathayatra',3,2,0],['Raksha Bandhan',4,15,0],['Janmashtami',4,23,0],['Ganesh Chaturthi',5,4,1],['Mahalaya',5,30,1],['Durga Shashthi',6,6,4],['Maha Saptami',6,7,4],['Maha Ashtami',6,8,4],['Maha Navami',6,9,4],['Dussehra',6,10,4],['Lakshmi Puja',6,15,3],['Kali Puja',6,30,3],['Bhai Phonta',7,2,0],['Chhath Puja',7,6,2],['Jagaddhatri Puja',7,9,0],['Guru Nanak Jayanti',7,15,0],['Annapurna Puja',0,8,0],['Akshaya Tritiya',1,3,0],['Jamai Sashthi',2,6,0],['Ulto Rath',3,10,0],['Dhanteras',6,28,2]];
           const KOL=new Astronomy.Observer(22.57,88.36,0);
           const rise=(dir,ms)=>Astronomy.SearchRiseSet('Sun',KOL,dir,new Date(ms),1).date.getTime();
           function fest(d){const base=Date.UTC(d.getFullYear(),d.getMonth(),d.getDate());
@@ -100,7 +100,7 @@ jobs:
           function easter(y){const a=y%19,b=y/100|0,c=y%100,h=(19*a+b-(b/4|0)-((b-((b+8)/25|0)+1)/3|0)+15)%30,l=(32+2*(b%4)+2*(c/4|0)-h-c%4)%7,m=(a+11*h+22*l)/451|0,n=h+l-7*m+114;return new Date(y,(n/31|0)-1,n%31+1)}
           /* ye din chhutti nahi, isliye laal nahi */
           const OPEN=['Valentine’s Day','Women’s Day','Environment Day','Teachers’ Day','Children’s Day','Jagaddhatri Puja'];
-          const off=d=>!d.getDay()||hol(d).some(x=>!OPEN.includes(x));
+          const off=d=>!d.getDay()||!!gov(d)||hol(d).some(x=>!OPEN.includes(x));
           const cache={};
           function hol(d){const k=key(d);if(cache[k])return cache[k];
            const md=`${d.getMonth()+1}-${d.getDate()}`,y=d.getFullYear(),r=[],f=FIX[md];
@@ -112,17 +112,18 @@ jobs:
            if(x.d==25&&x.m==0&&y>=1862)r.push('Rabindra Jayanti');
            if(sg(1)==5&&sg(0)==4)r.push('Vishwakarma Puja');
            if(sg(1)==9&&sg(0)==8)r.push('Makar Sankranti');
+           if(sg(1)==7&&sg(0)==6)r.push('Kartik Puja');
            const e=easter(y);if(k==key(e))r.push('Easter');
            e.setDate(e.getDate()-2);if(k==key(e))r.push('Good Friday');
            if(hijri){const p=hijri.formatToParts(new Date(Date.UTC(y,d.getMonth(),d.getDate()-1,12)));
             const g=t=>parseInt(p.find(z=>z.type==t).value),n=ISL[g('month')+'-'+g('day')];if(n)r.push(n+' (±2 din)')}
            return cache[k]=r}
-          const BNH={'New Year':'নববর্ষ','Vivekananda Jayanti':'বিবেকানন্দ জয়ন্তী','Netaji Jayanti':'নেতাজি জয়ন্তী','Republic Day':'প্রজাতন্ত্র দিবস','Valentine’s Day':'ভালোবাসা দিবস','Women’s Day':'নারী দিবস','Ambedkar Jayanti':'আম্বেদকর জয়ন্তী','May Day':'মে দিবস','Environment Day':'পরিবেশ দিবস','Independence Day':'স্বাধীনতা দিবস','Teachers’ Day':'শিক্ষক দিবস','Gandhi Jayanti':'গান্ধী জয়ন্তী','Children’s Day':'শিশু দিবস','Christmas':'বড়দিন','Poila Boishakh':'পয়লা বৈশাখ','Rabindra Jayanti':'রবীন্দ্র জয়ন্তী','Makar Sankranti':'মকর সংক্রান্তি','Saraswati Puja':'সরস্বতী পূজা','Maha Shivratri':'মহা শিবরাত্রি','Doljatra':'দোলযাত্রা','Holi':'হোলি','Ram Navami':'রাম নবমী','Mahavir Jayanti':'মহাবীর জয়ন্তী','Buddha Purnima':'বুদ্ধ পূর্ণিমা','Rathayatra':'রথযাত্রা','Raksha Bandhan':'রাখী বন্ধন','Janmashtami':'জন্মাষ্টমী','Ganesh Chaturthi':'গণেশ চতুর্থী','Vishwakarma Puja':'বিশ্বকর্মা পূজা','Mahalaya':'মহালয়া','Durga Shashthi':'দুর্গা ষষ্ঠী','Maha Saptami':'মহা সপ্তমী','Maha Ashtami':'মহা অষ্টমী','Maha Navami':'মহা নবমী','Dussehra':'বিজয়া দশমী','Lakshmi Puja':'লক্ষ্মী পূজা','Kali Puja':'কালী পূজা','Bhai Phonta':'ভাই ফোঁটা','Chhath Puja':'ছট পূজা','Jagaddhatri Puja':'জগদ্ধাত্রী পূজা','Guru Nanak Jayanti':'গুরু নানক জয়ন্তী','Easter':'ইস্টার','Good Friday':'গুড ফ্রাইডে','Eid-ul-Fitr':'ঈদুল ফিতর','Bakrid':'বকরি ঈদ','Muharram':'মহরম','Milad-un-Nabi':'নবী দিবস'};
+          const BNH={'Annapurna Puja':'অন্নপূর্ণা পূজা','Akshaya Tritiya':'অক্ষয় তৃতীয়া','Jamai Sashthi':'জামাই ষষ্ঠী','Ulto Rath':'উল্টো রথ','Dhanteras':'ধনতেরাস','Kartik Puja':'কার্তিক পূজা','New Year':'নববর্ষ','Vivekananda Jayanti':'বিবেকানন্দ জয়ন্তী','Netaji Jayanti':'নেতাজি জয়ন্তী','Republic Day':'প্রজাতন্ত্র দিবস','Valentine’s Day':'ভালোবাসা দিবস','Women’s Day':'নারী দিবস','Ambedkar Jayanti':'আম্বেদকর জয়ন্তী','May Day':'মে দিবস','Environment Day':'পরিবেশ দিবস','Independence Day':'স্বাধীনতা দিবস','Teachers’ Day':'শিক্ষক দিবস','Gandhi Jayanti':'গান্ধী জয়ন্তী','Children’s Day':'শিশু দিবস','Christmas':'বড়দিন','Poila Boishakh':'পয়লা বৈশাখ','Rabindra Jayanti':'রবীন্দ্র জয়ন্তী','Makar Sankranti':'মকর সংক্রান্তি','Saraswati Puja':'সরস্বতী পূজা','Maha Shivratri':'মহা শিবরাত্রি','Doljatra':'দোলযাত্রা','Holi':'হোলি','Ram Navami':'রাম নবমী','Mahavir Jayanti':'মহাবীর জয়ন্তী','Buddha Purnima':'বুদ্ধ পূর্ণিমা','Rathayatra':'রথযাত্রা','Raksha Bandhan':'রাখী বন্ধন','Janmashtami':'জন্মাষ্টমী','Ganesh Chaturthi':'গণেশ চতুর্থী','Vishwakarma Puja':'বিশ্বকর্মা পূজা','Mahalaya':'মহালয়া','Durga Shashthi':'দুর্গা ষষ্ঠী','Maha Saptami':'মহা সপ্তমী','Maha Ashtami':'মহা অষ্টমী','Maha Navami':'মহা নবমী','Dussehra':'বিজয়া দশমী','Lakshmi Puja':'লক্ষ্মী পূজা','Kali Puja':'কালী পূজা','Bhai Phonta':'ভাই ফোঁটা','Chhath Puja':'ছট পূজা','Jagaddhatri Puja':'জগদ্ধাত্রী পূজা','Guru Nanak Jayanti':'গুরু নানক জয়ন্তী','Easter':'ইস্টার','Good Friday':'গুড ফ্রাইডে','Eid-ul-Fitr':'ঈদুল ফিতর','Bakrid':'বকরি ঈদ','Muharram':'মহরম','Milad-un-Nabi':'নবী দিবস'};
           const both=x=>{const k=x.replace(' (±2 din)','');return BNH[k]?`${x} (${BNH[k]})`:x};
-          /* Google ka public India holiday calendar: net milte hi apne aap update */
-          const GURL='https://calendar.google.com/calendar/ical/en.indian%23holiday%40group.v.calendar.google.com/public/basic.ics';
+          /* WB sarkari chhuttiyon ki .ics file (indiatime.co.in, private website) */
+          const WB=y=>`https://www.indiatime.co.in/assets/data/calendars/government-west-bengal-${y}.ics`;
           let gcal={},gtime='';
-          try{gcal=JSON.parse(localStorage.getItem('gcal'))||{};gtime=localStorage.getItem('gtime')||''}catch(e){}
+          try{gcal=JSON.parse(localStorage.getItem('wb'))||{};gtime=localStorage.getItem('gtime')||''}catch(e){}
           function parseICS(t){const o={};
            for(const ev of t.replace(/\r?\n[ \t]/g,'').split('BEGIN:VEVENT').slice(1)){
             const d=ev.match(/DTSTART[^:\r\n]*:(\d{4})(\d\d)(\d\d)/),n=ev.match(/SUMMARY[^:\r\n]*:([^\r\n]*)/);
@@ -130,13 +131,32 @@ jobs:
             const k=`${+d[1]}-${+d[2]}-${+d[3]}`,name=n[1].replace(/\\(.)/g,'$1').replace(/[<>&]/g,'');
             (o[k]=o[k]||[]).push(name)}
            return o}
-          async function sync(){try{const r=await fetch(GURL);if(!r.ok)return;const o=parseICS(await r.text());
-            if(!Object.keys(o).length)return;
-            gcal=o;gtime=new Date().toLocaleDateString('en-IN');
-            try{localStorage.setItem('gcal',JSON.stringify(o));localStorage.setItem('gtime',gtime)}catch(e){}
-            if(document.querySelector('.g'))month()}catch(e){}}
-          const all=d=>{const a=hol(d).map(both),g=(gcal[key(d)]||[]).filter(n=>!hol(d).includes(n));
-           if(g.length)a.push('🌐 Google: '+g.join(', '));return a};
+          /* backup: pehla source na chale to agla */
+          const BACKUP=[['OfficeHolidays','https://www.officeholidays.com/ics/india/west-bengal']];
+          /* tumhara apna .ics link: sabse pehle yahi padha jayega */
+          let mine='';try{mine=localStorage.getItem('mine')||''}catch(e){}
+          function setLink(v){mine=v.trim();try{localStorage.setItem('mine',mine)}catch(e){}sync()}
+          /* Google calendar: jo naam jis tarikh par hai, wahi dikhega */
+          const GURL='https://calendar.google.com/calendar/ical/en.indian%23holiday%40group.v.calendar.google.com/public/basic.ics';
+          let gg={};try{gg=JSON.parse(localStorage.getItem('gg'))||{}}catch(e){}
+          async function load(u){try{const r=await fetch(u);return r.ok?parseICS(await r.text()):{}}catch(e){return{}}}
+          async function sync(btn){if(btn)btn.textContent='Update ho raha hai...';const y=new Date().getFullYear(),done=[];let got=false;
+           const G=await load(GURL);if(Object.keys(G).length){gg=G;got=true;try{localStorage.setItem('gg',JSON.stringify(G))}catch(e){}}
+           const put=(o,yr,tag)=>{const ks=Object.keys(o).filter(k=>k.startsWith(yr+'-'));if(!ks.length)return;
+            for(const k in gcal)if(k.startsWith(yr+'-'))delete gcal[k];
+            for(const k of ks)gcal[k]=o[k].map(n=>`${n} [${tag}]`);done.push(yr);got=true};
+           if(mine){const o=await load(mine);for(const yr of [y,y+1])put(o,yr,'Mera link')}
+           for(const yr of [y,y+1])if(!done.includes(yr))put(await load(WB(yr)),yr,'IndiaTime');
+           for(const[tag,u]of BACKUP){if(done.length==2)break;const o=await load(u);for(const yr of [y,y+1])if(!done.includes(yr))put(o,yr,tag)}
+           if(!got){if(btn)btn.textContent='❌ Nahi mila, dobara dabao';return}
+           gtime=new Date().toLocaleDateString('en-IN');
+           try{localStorage.setItem('wb',JSON.stringify(gcal));localStorage.setItem('gtime',gtime)}catch(e){}
+           if(document.querySelector('.g'))month()}
+          /* 2027 ki WB sarkari chhutti (notification 4418-F(P2)) */
+          const WB27=Object.fromEntries('1-1:New Year;1-12:Swami Vivekananda Jayanti;1-23:Netaji Jayanti;1-26:Republic Day;2-11:Saraswati Puja;3-6:Shivaratri;3-10:Eid-ul-Fitr;3-22:Doljatra;3-23:Holi;3-26:Good Friday;4-14:Ambedkar Jayanti;4-15:Nababarsha, Ram Navami;4-19:Mahavir Jayanti;5-1:May Day;5-17:Bakrid;5-20:Buddha Purnima;6-16:Muharram;7-5:Rathayatra;7-6:Syama Prasad Jayanti;8-17:Rakhi Bandhan;8-25:Janmashtami;9-17:Vishwakarma Puja;9-29:Mahalaya;10-2:Gandhi Jayanti;10-5:Durga Shashthi;10-6:Maha Saptami;10-7:Maha Ashtami;10-8:Maha Navami;10-9:Maha Navami;10-11:Durga Puja extra chhutti;10-15:Lakshmi Puja;10-28:Kali Puja;10-29:Kali Puja extra chhutti;11-4:Chhath Puja;11-5:Chhath extra chhutti;11-15:Birsa Munda Jayanti;12-25:Christmas'.split(';').map(x=>x.split(':')));
+          const gov=d=>d.getFullYear()==2027&&WB27[`${d.getMonth()+1}-${d.getDate()}`];
+          const all=d=>{const a=hol(d).map(both),g=(gcal[key(d)]||[]);
+           if(g.length)a.push('🌐 Net: '+g.join(', '));const q=gg[key(d)];if(q)a.push('📅 Google: '+q.join(', '));if(gov(d))a.push('🏛️ WB chhutti: '+gov(d));return a};
           function todayCard(){const d=new Date(),x=bang(d),e=all(d);
            return `<div class="item" onclick="openDay('${key(d)}')"><b>Aaj: ${d.toLocaleDateString('en-IN',{weekday:'long',day:'numeric',month:'long',year:'numeric'})}</b>
           ${bnum(x.d)} ${BM[x.m]} ${bnum(x.y)}${e.length?'\n🎉 '+e.join(', '):''}</div>`}
@@ -151,7 +171,7 @@ jobs:
             h+=`<div class="d ${off(d)?'off':''} ${k==key(new Date())?'now':''} ${k==sel?'sel':''}" onclick="openDay('${k}')"><b>${i}</b><small>${bnum(bang(d).d)}</small></div>`}
            h+='</div>';
            for(let i=1;i<=days;i++){const e=all(new Date(Y,Mo,i));if(e.length)h+=`<div class="item">${i} ${M[Mo]}: ${e.join('\n')}</div>`}
-           $('#view').innerHTML=h+`<div class="bn">${gtime?'Google se update: '+gtime:'Google list abhi nahi aayi'}</div><div id="day"></div>`}
+           $('#view').innerHTML=h+`<div class="bn">${gtime?'Net se update: '+gtime:'Net wali list abhi nahi aayi'}</div><div class="row"><button style="flex:1" onclick="sync(this)">🔄 Abhi update karo</button></div><div class="row"><input style="flex:1;padding:8px" type="url" placeholder="Naya calendar link (.ics) yahan paste karo" value="${mine.replace(/["<>&]/g,'')}" onchange="setLink(this.value)"></div><div id="day"></div>`}
           function jump(v){v=+v;if(v>=1926&&v<=2126){Y=v;sel='';month()}}
           function move(n){const d=new Date(Y,Mo+n,1);if(d.getFullYear()<1926||d.getFullYear()>2126)return;Y=d.getFullYear();Mo=d.getMonth();month()}
           function today(){Y=new Date().getFullYear();Mo=new Date().getMonth();month()}
