@@ -26,12 +26,16 @@ jobs:
           <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
           <title>Mera Calendar</title>
           <style>
-          :root{--bg:#fff;--fg:#17181c;--mut:#80838c;--card:#f1f2f5;--ac:#e5383b;color-scheme:light}
+          :root{--bg:#fff;--fg:#17181c;--mut:#80838c;--card:#f1f2f5;--ac:#e5383b;color-scheme:light;
+           --top:max(var(--safe-area-inset-top,0px),env(safe-area-inset-top,0px));
+           --bot:max(var(--safe-area-inset-bottom,0px),env(safe-area-inset-bottom,0px))}
           :root.dark{--bg:#000;--fg:#f4f4f6;--mut:#8d9099;--card:#1c1d22;color-scheme:dark}
           *{box-sizing:border-box;margin:0;font-family:-apple-system,"Segoe UI",Roboto,sans-serif}
-          body{background:var(--bg);color:var(--fg);max-width:520px;margin:auto;padding:12px 12px 90px}
+          html,body{overflow-x:hidden}
+          body{background:var(--bg);color:var(--fg);max-width:520px;margin:auto;padding:calc(12px + var(--top)) 12px calc(100px + var(--bot))}
           button,input,select{font:inherit;color:inherit;background:var(--card);border:0;border-radius:10px;padding:9px 11px}
           button{cursor:pointer}.p{background:var(--ac);color:#fff}
+          button.on{outline:2px solid var(--ac)}
           .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:8px 0}
           h1{font-size:28px;flex:1;cursor:pointer;color:var(--ac)}
           .g{display:grid;grid-template-columns:repeat(7,1fr);text-align:center}
@@ -40,15 +44,15 @@ jobs:
           .d b{display:inline-block;width:30px;line-height:30px;border-radius:50%;font-weight:500}
           .d.hol b,.d.sun b{color:var(--ac)}.d.now b{background:var(--ac);color:#fff}
           .dot{display:inline-block;width:5px;height:5px;border-radius:50%;margin:0 1px}
-          .in{animation:in .35s ease}.inb{animation:inb .35s ease}
-          @keyframes in{from{opacity:0;transform:translateX(40px)}}
-          @keyframes inb{from{opacity:0;transform:translateX(-40px)}}
+          .in,.inb{animation:fade .12s ease-out}
+          @keyframes fade{from{opacity:.3}}
           .year{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
           .mini{font-size:9px;cursor:pointer}.mini h4{font-size:14px;color:var(--ac)}
           .item{background:var(--card);border-radius:12px;padding:10px;margin:6px 0;display:flex;gap:8px;align-items:center}
           .item span{flex:1}
-          nav{position:fixed;bottom:0;left:0;right:0;display:flex;justify-content:center;gap:6px;background:var(--bg);padding:10px 4px calc(10px + env(safe-area-inset-bottom))}
-          #sheet{position:fixed;left:0;right:0;bottom:0;max-width:520px;margin:auto;max-height:85vh;overflow:auto;background:var(--bg);border-radius:22px 22px 0 0;box-shadow:0 -8px 40px #0006;padding:16px;transform:translateY(110%);transition:.4s cubic-bezier(.2,.9,.3,1);z-index:5}
+          nav{position:fixed;bottom:0;left:0;right:0;display:flex;gap:4px;background:var(--bg);padding:8px 6px calc(8px + var(--bot))}
+          nav button{flex:1;min-width:0;padding:8px 2px;font-size:13px}
+          #sheet{position:fixed;left:0;right:0;bottom:0;max-width:520px;margin:auto;max-height:80vh;overflow:auto;background:var(--bg);border-radius:22px 22px 0 0;box-shadow:0 -8px 40px #0006;padding:16px 16px calc(20px + var(--bot));transform:translateY(110%);transition:transform .25s ease-out;z-index:5}
           #sheet.open{transform:none}
           #splash{position:fixed;inset:0;background:var(--bg);display:grid;place-items:center;z-index:20;transition:opacity .6s,transform .6s}
           #splash.out{opacity:0;transform:scale(2.2);pointer-events:none}
@@ -69,7 +73,7 @@ jobs:
           <div id="sheet"></div>
           <div id="ring"><div id="rt"></div><button onclick="stop()">Stop</button></div>
           <nav>
-          <button onclick="go('month')">📅 Calendar</button><button onclick="go('events')">⏰ Events</button><button onclick="go('world')">🌍 World</button><button onclick="go('habit')">🔥 Habits</button><button onclick="go('set')">🎨</button>
+          <button onclick="go('month')">📅<br>Calendar</button><button onclick="go('events')">⏰<br>Events</button><button onclick="go('world')">🌍<br>World</button><button onclick="go('habit')">🔥<br>Habits</button><button onclick="go('set')">🎨<br>Theme</button>
           </nav>
           <script>
           const $=s=>document.querySelector(s);
@@ -100,10 +104,10 @@ jobs:
 
           const on=k=>{const d=date(k);return ev.filter(e=>{const s=date(e.d);return e.d==k||(e.bd&&s.getMonth()==d.getMonth()&&s.getDate()==d.getDate()&&d>s)})};
           const time=e=>`${e.h}:${e.m} ${e.ap}`;
-          const item=(e,extra='')=>`<div class="item"><i class="dot" style="background:${e.c}"></i><span onclick="openDay('${extra||e.d}')">${esc(e.t)}<br><small>${extra?'':e.d.split('-').reverse().join('/')+' · '}${time(e)}${e.al?' ⏰':''}${e.bd?' 🎂':''}</small></span><button onclick="form(${e.id})">✏️</button><button onclick="del(${e.id})">🗑️</button></div>`;
+          const item=(e,extra='')=>`<div class="item"><i class="dot" style="background:${e.c}"></i><span onclick="openDay('${extra||e.d}')">${esc(e.t)}<br><small>${extra?'':e.d.split('-').reverse().join('/')+' · '}${time(e)}${e.al?' ⏰':''}${e.bd?' 🎂':''}</small></span><button onclick="openForm(${e.id})">✏️</button><button onclick="del(${e.id})">🗑️</button></div>`;
 
           /* Views */
-          function go(t){tab=t;shut();draw()}
+          function go(t){tab=t;shut();draw();scrollTo(0,0)}
           function draw(){({month,year,events,world,habit,set})[tab]()}
           function month(){
            const first=new Date(Y,Mo,1).getDay(),days=new Date(Y,Mo+1,0).getDate();
@@ -132,15 +136,21 @@ jobs:
           function openDay(k){sel=k;const d=date(k),list=on(k),n=notes[k]||{};
            $('#sheet').innerHTML=`<div class="row"><h2 style="flex:1">${d.toDateString()}</h2><button onclick="shut()">✕</button></div>
            ${hol(d).map(x=>`<div class="item">🎉 ${x}</div>`).join('')}${list.map(e=>item(e,k)).join('')||'<p>Koi event nahi. Naya add karo.</p>'}
-           <div class="row"><button class="p" onclick="form()">+ Event / Alarm</button></div>
-           <div class="row">${['😀','🙂','😐','😴','🤩'].map(m=>`<button onclick="note('mood','${m}')">${m}</button>`).join('')}</div>
-           <input style="width:100%" placeholder="Is din ka note" value="${esc(n.text||'')}" onchange="note('text',this.value)">`;
+           <div class="row"><button class="p" onclick="openForm()">+ Event / Alarm</button></div>
+           <div class="row">${['😀','🙂','😐','😴','🤩'].map(m=>`<button class="mood ${n.mood==m?'on':''}" onclick="mood('${m}')">${m}</button>`).join('')}<button onclick="mood('')">🚫 Emoji hatao</button></div>
+           <input id="note" style="width:100%" placeholder="Is din ka note" value="${esc(n.text||'')}">
+           <div class="row"><button class="p" id="ns" onclick="saveNote()">💾 Note save karo</button><button onclick="$('#note').value='';saveNote()">🗑️ Note hatao</button></div>`;
            $('#sheet').classList.add('open');
            if(list.some(e=>e.bd))party()}
           const shut=()=>$('#sheet').classList.remove('open');
-          function note(f,v){(notes[sel]??={})[f]=v;save('nt',notes);if(tab=='month')month()}
+          function mood(m){const n=(notes[sel]??={});
+           if(!m||n.mood==m)delete n.mood;else n.mood=m;
+           save('nt',notes);
+           document.querySelectorAll('.mood').forEach(b=>b.classList.toggle('on',b.textContent==n.mood));
+           if(tab=='month')month()}
+          function saveNote(){(notes[sel]??={}).text=$('#note').value;save('nt',notes);$('#note').blur();$('#ns').textContent='✅ Save ho gaya';setTimeout(()=>{const b=$('#ns');if(b)b.textContent='💾 Note save karo'},1500)}
           const opts=(a,s)=>a.map(x=>`<option ${x==s?'selected':''}>${x}</option>`).join('');
-          function form(id){const e=ev.find(x=>x.id==id)||{d:sel,t:'',h:9,m:'00',ap:'AM',c:'#2f80ed',al:true};
+          function openForm(id){const e=ev.find(x=>x.id==id)||{d:sel,t:'',h:9,m:'00',ap:'AM',c:'#2f80ed',al:true};
            $('#sheet').innerHTML=`<h2>${id?'Event badlo':'Naya event'}</h2>
            <div class="row"><input id="t" placeholder="Event ka naam" value="${esc(e.t)}" style="flex:1"><input id="c" type="color" value="${e.c}"></div>
            <div class="row"><input id="dd" type="date" value="${e.d.split('-').map(x=>x.padStart(2,'0')).join('-')}"></div>
@@ -153,7 +163,7 @@ jobs:
            ev=ev.filter(x=>x.id!=id).concat(e);save('ev',ev);draw();openDay(e.d)}
           function del(id){ev=ev.filter(x=>x.id!=id);save('ev',ev);draw();if($('#sheet').classList.contains('open'))openDay(sel)}
 
-          function events(){$('#view').innerHTML=`<div class="row"><h1>Events</h1><button class="p" onclick="sel=key(new Date());form()">+ Add</button></div><input style="width:100%" placeholder="Search" oninput="find(this.value)"><div id="list" class="in"></div>`;find('')}
+          function events(){$('#view').innerHTML=`<div class="row"><h1>Events</h1><button class="p" onclick="sel=key(new Date());openForm()">+ Add</button></div><input style="width:100%" placeholder="Search" oninput="find(this.value)"><div id="list" class="in"></div>`;find('')}
           function find(q){$('#list').innerHTML=ev.filter(e=>e.t.toLowerCase().includes(q.toLowerCase())).sort((a,b)=>date(a.d)-date(b.d)).map(e=>item(e)).join('')||'<p class="row">Koi event nahi mila.</p>'}
 
           /* World clock */
