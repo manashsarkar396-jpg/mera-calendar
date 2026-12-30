@@ -98,9 +98,9 @@ jobs:
            <div class="g">${['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].map(x=>`<small>${x}</small>`).join('')}${'<span></span>'.repeat(first)}`;
            for(let i=1;i<=days;i++){const d=new Date(Y,Mo,i),k=key(d);
             h+=`<div class="d ${off(d)?'off':''} ${k==key(new Date())?'now':''} ${notes[k]?.text?'has':''} ${k==sel?'sel':''}" onclick="openDay('${k}')"><b>${i}</b><small>${bnum(bang(d).d)}</small></div>`}
-           h+='</div><div id="day"></div>';
+           h+='</div>';
            for(let i=1;i<=days;i++){const e=hol(new Date(Y,Mo,i));if(e.length)h+=`<div class="item">${i} ${M[Mo]}: ${e.join(', ')}</div>`}
-           $('#view').innerHTML=h}
+           $('#view').innerHTML=h+'<div id="day"></div>'}
           function move(n){const d=new Date(Y,Mo+n,1);Y=d.getFullYear();Mo=d.getMonth();month()}
           function today(){Y=new Date().getFullYear();Mo=new Date().getMonth();month()}
           function openDay(k){const d=date(k),x=bang(d);sel=k;Y=d.getFullYear();Mo=d.getMonth();month();
