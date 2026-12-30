@@ -348,6 +348,7 @@ jobs:
           import android.os.Looper;
           import android.provider.AlarmClock;
           import android.provider.Settings;
+          import android.widget.Toast;
           import java.util.ArrayList;
           import java.util.Calendar;
           import java.util.HashSet;
@@ -358,6 +359,7 @@ jobs:
           public class ClockReceiver extends BroadcastReceiver {
             static final int FLAGS = PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE;
             static final long BEFORE = 43200000L;
+            static long stayUntil;
             static SharedPreferences prefs(Context c) { return c.getSharedPreferences("clock", 0); }
             static long nextYear(long at) { Calendar k = Calendar.getInstance(); k.setTimeInMillis(at); k.add(Calendar.YEAR, 1); return k.getTimeInMillis(); }
             static Intent make(Context c) { return new Intent(c, ClockReceiver.class).setAction("SET"); }
@@ -367,47 +369,53 @@ jobs:
                 .setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, when, PendingIntent.getBroadcast(c, id, i, FLAGS));
             }
             // app chal rahi thi to Clock khulne ke turant baad wapas app par
-          static void back(Context c) {
-            if (!MainActivity.visible && System.currentTimeMillis() - MainActivity.pausedAt > 5000) return;
-            new Handler(Looper.getMainLooper()).postDelayed(() -> c.startActivity(new Intent(c, MainActivity.class)
-              .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_REORDER_TO_FRONT)), 600);
-          }
-          static String label(String msg, int id) { return msg + " [" + (id % 10000) + "]"; }
-          // badle ya delete hue alarm ko Clock app mein band karwata hai
-          static void cancelOld(Context c, JSONArray list) throws JSONException {
-            JSONObject live = new JSONObject(prefs(c).getString("live", "{}"));
-            HashSet<String> sent = new HashSet<>(prefs(c).getStringSet("sent", new HashSet<>()));
-            ArrayList<String> ids = new ArrayList<>();
-            for (Iterator<String> it = live.keys(); it.hasNext();) ids.add(it.next());
-            long now = System.currentTimeMillis();
-            int count = 0;
-            for (String key : ids) {
-              JSONObject v = live.getJSONObject(key);
-              long at = v.getLong("at");
-              boolean same = false;
-              for (int n = 0; n < list.length(); n++) {
-                JSONObject o = list.getJSONObject(n);
-                if (o.getInt("id") != Integer.parseInt(key)) continue;
-                long next = o.getLong("at");
-                while (o.optBoolean("yearly") && next <= now) next = nextYear(next);
-                same = next == at && o.getString("msg").equals(v.getString("msg"));
-              }
-              if (at > now && same) continue;
-              live.remove(key);
-              if (at <= now) continue;
-              sent.remove(key + "@" + at);
-              Intent off = new Intent(AlarmClock.ACTION_DISMISS_ALARM)
-                .putExtra(AlarmClock.EXTRA_ALARM_SEARCH_MODE, AlarmClock.ALARM_SEARCH_MODE_LABEL)
-                .putExtra(AlarmClock.EXTRA_MESSAGE, label(v.getString("msg"), Integer.parseInt(key)))
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            static void back(Context c) {
+              if (System.currentTimeMillis() < stayUntil) return;
+              if (!MainActivity.visible && System.currentTimeMillis() - MainActivity.pausedAt > 5000) return;
               new Handler(Looper.getMainLooper()).postDelayed(() -> {
-                try { c.startActivity(off); new Handler(Looper.getMainLooper()).postDelayed(() -> back(c), 2000); }
-                catch (Exception e) { prefs(c).edit().putString("error", "Clock band nahi kar paya: " + e).apply(); }
-              }, 1200L * count++);
+                if (System.currentTimeMillis() < stayUntil) return;
+                c.startActivity(new Intent(c, MainActivity.class)
+                  .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_REORDER_TO_FRONT));
+              }, 600);
             }
-            prefs(c).edit().putString("live", live.toString()).putStringSet("sent", sent).apply();
-          }
-          static void apply(Context c, String json) throws JSONException {
+            static String label(String msg, int id) { return msg + " [" + (id % 10000) + "]"; }
+            // badle ya delete hue alarm ke liye Clock ki list kholta hai, user khud hatata hai
+            static void cancelOld(Context c, JSONArray list) throws JSONException {
+              JSONObject live = new JSONObject(prefs(c).getString("live", "{}"));
+              HashSet<String> sent = new HashSet<>(prefs(c).getStringSet("sent", new HashSet<>()));
+              ArrayList<String> ids = new ArrayList<>();
+              for (Iterator<String> it = live.keys(); it.hasNext();) ids.add(it.next());
+              long now = System.currentTimeMillis();
+              String remove = "";
+              for (String key : ids) {
+                JSONObject v = live.getJSONObject(key);
+                long at = v.getLong("at");
+                boolean same = false;
+                for (int n = 0; n < list.length(); n++) {
+                  JSONObject o = list.getJSONObject(n);
+                  if (o.getInt("id") != Integer.parseInt(key)) continue;
+                  long next = o.getLong("at");
+                  while (o.optBoolean("yearly") && next <= now) next = nextYear(next);
+                  same = next == at && o.getString("msg").equals(v.getString("msg"));
+                }
+                if (at > now && same) continue;
+                live.remove(key);
+                if (at <= now) continue;
+                sent.remove(key + "@" + at);
+                Calendar k = Calendar.getInstance();
+                k.setTimeInMillis(at);
+                remove += String.format("\n%02d:%02d ", k.get(Calendar.HOUR_OF_DAY), k.get(Calendar.MINUTE))
+                  + label(v.getString("msg"), Integer.parseInt(key));
+              }
+              prefs(c).edit().putString("live", live.toString()).putStringSet("sent", sent).apply();
+              if (remove.isEmpty()) return;
+              try {
+                c.startActivity(new Intent(AlarmClock.ACTION_SHOW_ALARMS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+                stayUntil = System.currentTimeMillis() + 30000;
+                Toast.makeText(c, "Yeh purana alarm delete karo:" + remove, Toast.LENGTH_LONG).show();
+              } catch (Exception e) { prefs(c).edit().putString("error", "Clock nahi khula: " + e).apply(); }
+            }
+            static void apply(Context c, String json) throws JSONException {
               AlarmManager am = c.getSystemService(AlarmManager.class);
               JSONArray old = new JSONArray(prefs(c).getString("list", "[]"));
               for (int n = 0; n < old.length(); n++)
