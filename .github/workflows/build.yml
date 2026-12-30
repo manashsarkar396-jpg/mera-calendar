@@ -30,8 +30,6 @@ jobs:
           @media(prefers-color-scheme:dark){:root{--bg:#000;--fg:#f4f4f6;--card:#1c1d22;--gold:#e6bd6a}}
           *{box-sizing:border-box;margin:0;font-family:Roboto,sans-serif}
           body{background:var(--bg);color:var(--fg);max-width:520px;margin:auto;padding:calc(12px + max(var(--safe-area-inset-top,0px),env(safe-area-inset-top,0px))) 10px calc(90px + max(var(--safe-area-inset-bottom,0px),env(safe-area-inset-bottom,0px)))}
-          button,textarea{font:inherit;color:inherit;background:var(--card);border:0;border-radius:12px;padding:10px 12px}
-          textarea{width:100%;margin:8px 0}
           .p{background:var(--ac);color:#fff}
           .row{display:flex;gap:8px;align-items:center;margin:8px 0}
           h1,h2{flex:1;color:var(--ac);font-size:26px}
@@ -41,24 +39,22 @@ jobs:
           .off{color:var(--ac)}.off small{color:var(--ac)}
           .now,.now small{background:#1f9d55;color:#fff}.now small{background:none}
           .sel{outline:3px solid #ffd60a;outline-offset:-1px}
-          .has{border-bottom:3px solid var(--ac)}
           .bn{color:var(--gold);text-align:center;padding:8px}
           .item{background:var(--card);border-radius:12px;padding:10px;margin:6px 0;white-space:pre-wrap}
+          body::before{content:"";position:fixed;top:0;left:0;right:0;height:max(var(--safe-area-inset-top,0px),env(safe-area-inset-top,0px));background:var(--bg);z-index:5}
           nav{position:fixed;left:0;right:0;bottom:0;display:flex;gap:8px;background:var(--bg);padding:8px 10px calc(8px + max(var(--safe-area-inset-bottom,0px),env(safe-area-inset-bottom,0px)))}
           nav button{flex:1}
+          textarea{width:100%;height:60vh;margin:8px 0;font:inherit;font-size:18px;color:inherit;background:var(--card);border:0;border-radius:12px;padding:12px}
           </style>
           </head>
           <body>
           <main id="view"></main>
-          <nav><button onclick="month()">📅 Calendar</button><button onclick="notesList()">📝 Notes</button></nav>
+          <nav><button onclick="month()">📅 Calendar</button><button onclick="notes()">📝 Notes</button></nav>
           <script>
           const $=s=>document.querySelector(s);
-          const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
           const M='January February March April May June July August September October November December'.split(' ');
           const key=d=>`${d.getFullYear()}-${d.getMonth()+1}-${d.getDate()}`;
           const date=k=>{const[y,m,d]=k.split('-');return new Date(y,m-1,d)};
-          let notes={},pad='';
-          try{notes=JSON.parse(localStorage.getItem('nt'))||{};pad=localStorage.getItem('pad')||''}catch(e){}
           let Y=new Date().getFullYear(),Mo=new Date().getMonth(),sel='';
 
           /* Bangla calendar: raat 12 baje (IST) Surya jis rashi mein, wahi mahina */
@@ -87,9 +83,9 @@ jobs:
            if(hijri){const p=hijri.formatToParts(new Date(Date.UTC(y,d.getMonth(),d.getDate()-1,12)));
             const g=t=>parseInt(p.find(x=>x.type==t).value),n=ISL[g('month')+'-'+g('day')];if(n)r.push(n+' (±1 din)')}
            return r}
-          function todayCard(){const d=new Date(),x=bang(d),e=hol(d),n=notes[key(d)]?.text;
+          function todayCard(){const d=new Date(),x=bang(d),e=hol(d);
            return `<div class="item" onclick="openDay('${key(d)}')"><b>Aaj: ${d.toLocaleDateString('en-IN',{weekday:'long',day:'numeric',month:'long',year:'numeric'})}</b>
-          ${bnum(x.d)} ${BM[x.m]} ${bnum(x.y)}${e.length?'\n🎉 '+e.join(', '):''}${n?'\n📝 '+esc(n):''}</div>`}
+          ${bnum(x.d)} ${BM[x.m]} ${bnum(x.y)}${e.length?'\n🎉 '+e.join(', '):''}</div>`}
           function month(){
            const first=new Date(Y,Mo,1).getDay(),days=new Date(Y,Mo+1,0).getDate();
            const a=bang(new Date(Y,Mo,1)),b=bang(new Date(Y,Mo,days));
@@ -97,7 +93,7 @@ jobs:
            <div class="bn">${BM[a.m]} – ${BM[b.m]} ${bnum(b.y)}</div>
            <div class="g">${['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].map(x=>`<small>${x}</small>`).join('')}${'<span></span>'.repeat(first)}`;
            for(let i=1;i<=days;i++){const d=new Date(Y,Mo,i),k=key(d);
-            h+=`<div class="d ${off(d)?'off':''} ${k==key(new Date())?'now':''} ${notes[k]?.text?'has':''} ${k==sel?'sel':''}" onclick="openDay('${k}')"><b>${i}</b><small>${bnum(bang(d).d)}</small></div>`}
+            h+=`<div class="d ${off(d)?'off':''} ${k==key(new Date())?'now':''} ${k==sel?'sel':''}" onclick="openDay('${k}')"><b>${i}</b><small>${bnum(bang(d).d)}</small></div>`}
            h+='</div>';
            for(let i=1;i<=days;i++){const e=hol(new Date(Y,Mo,i));if(e.length)h+=`<div class="item">${i} ${M[Mo]}: ${e.join(', ')}</div>`}
            $('#view').innerHTML=h+'<div id="day"></div>'}
@@ -107,22 +103,17 @@ jobs:
            $('#day').innerHTML=`<div class="row"><h2>${d.toDateString()}</h2><button onclick="sel='';month()">✕</button></div>
            <div class="bn">${bnum(x.d)} ${BM[x.m]} ${bnum(x.y)}</div>
            ${hol(d).map(e=>`<div class="item">🎉 ${e}</div>`).join('')}
-           <textarea id="t" rows="8" placeholder="Is din ka note">${esc(notes[k]?.text||'')}</textarea>
-           <button class="p" onclick="saveDay('${k}',this)">💾 Save</button>`;
-           $('#day').scrollIntoView?.({block:'nearest'})}
-          function store(k,v,btn){try{localStorage.setItem(k,v);btn.textContent='✅ Save ho gaya'}catch(e){btn.textContent='❌ Save nahi hua'}}
-          function saveDay(k,btn){(notes[k]??={}).text=$('#t').value;store('nt',JSON.stringify(notes),btn)}
-          function savePad(btn){pad=$('#pad').value;store('pad',pad,btn)}
-          function notesList(){
-           const L=Object.entries(notes).filter(([k,n])=>n.text).sort((a,b)=>date(b[0])-date(a[0]));
-           $('#view').innerHTML=`<h1>Notes</h1><textarea id="pad" rows="10" placeholder="Yahan kuch bhi likho">${esc(pad)}</textarea>
-           <button class="p" onclick="savePad(this)">💾 Save</button>
-           ${L.map(([k,n])=>`<div class="item" onclick="openDay('${k}')"><small>${date(k).toDateString()}</small>\n${esc(n.text)}</div>`).join('')}`}
+           `}
           /* calendar par ungli se swipe = mahina badlo */
           let sx=null,sy=0;
           $('#view').ontouchstart=e=>{sx=e.target.closest('.g')?e.touches[0].clientX:null;sy=e.touches[0].clientY};
           $('#view').ontouchend=e=>{if(sx===null)return;const t=e.changedTouches[0],dx=t.clientX-sx;
            if(Math.abs(dx)>50&&Math.abs(dx)>Math.abs(t.clientY-sy))move(dx<0?1:-1)};
+          /* Notes: calendar se alag, likhte hi save */
+          function savePad(v){try{localStorage.setItem('pad',v);$('#st').textContent='✅ Save ho gaya'}catch(e){$('#st').textContent='❌ Save nahi hua'}}
+          function notes(){let t='';try{t=localStorage.getItem('pad')||''}catch(e){}
+           $('#view').innerHTML=`<h1>Notes</h1><textarea id="pad" oninput="savePad(this.value)" placeholder="Rashan list ya kuch bhi likho"></textarea><small id="st">Likhte hi apne aap save hota hai</small>`;
+           $('#pad').value=t;scrollTo(0,0)}
           month();
           </script>
           </body>
