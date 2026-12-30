@@ -189,8 +189,7 @@ jobs:
            const e={id:id||Date.now(),d:key(date(v('dd'))),t:v('t'),h:+v('h'),m:v('m'),ap:v('ap'),c:v('c'),al:c('al'),bd:c('bd'),cd:c('cd')};
            if(e.al&&!e.bd){const w=date(e.d);w.setHours(e.h%12+(e.ap=='PM'?12:0),+e.m,0,0);
             if(w<=new Date()){$('#err').textContent='Ye time nikal chuka hai. AM/PM aur date check karo.';return}}
-           ev=ev.filter(x=>x.id!=id).concat(e);save('ev',ev);draw();openDay(e.d);
-           if(e.al&&nat()&&nextAt(e)-new Date()>=864e5)toast('Clock app date nahi leta. Alarm se 24 ghante ke andar ye app ek baar kholna.')}
+           ev=ev.filter(x=>x.id!=id).concat(e);save('ev',ev);draw();openDay(e.d);}
           function del(id){ev=ev.filter(x=>x.id!=id);save('ev',ev);draw();if($('#sheet').classList.contains('open'))openDay(sel)}
 
           function events(){$('#view').innerHTML=`<div class="row"><h1>Events</h1><button class="p" onclick="sel=key(new Date());openForm()">+ Add</button></div><input style="width:100%" placeholder="Search" oninput="find(this.value)"><div id="list" class="in"></div>`;find('')}
@@ -211,7 +210,7 @@ jobs:
 
           /* Theme */
           function theme(){document.documentElement.classList.toggle('dark',load('dark',matchMedia('(prefers-color-scheme: dark)').matches));document.documentElement.style.setProperty('--ac',load('ac','#e5383b'))}
-          function set(){$('#view').innerHTML=`<h1>Theme</h1><div class="row"><button onclick="save('dark',!document.documentElement.classList.contains('dark'));theme()">🌓 Dark / Light</button><input type="color" value="${load('ac','#e5383b')}" oninput="save('ac',this.value);theme()" aria-label="Theme color"></div><div class="row"><button onclick="testAlarm()">⏰ Clock alarm test</button></div>`}
+          function set(){$('#view').innerHTML=`<h1>Theme</h1><div class="row"><button onclick="save('dark',!document.documentElement.classList.contains('dark'));theme()">🌓 Dark / Light</button><input type="color" value="${load('ac','#e5383b')}" oninput="save('ac',this.value);theme()" aria-label="Theme color"></div><div class="row"><button onclick="testAlarm()">⏰ Clock alarm test</button></div><div id="st"></div>`;showStatus()}
           function party(){for(let i=0;i<60;i++){const p=document.createElement('i');p.className='cf';p.style.cssText=`left:${Math.random()*100}vw;background:hsl(${Math.random()*360} 90% 55%);animation-delay:${Math.random()}s`;document.body.append(p);setTimeout(()=>p.remove(),3600)}}
 
           /* Alarm */
@@ -242,23 +241,22 @@ jobs:
            const txt=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//MeraCalendar//EN','BEGIN:VEVENT',`UID:${e.id}@meracalendar`,`DTSTAMP:${new Date().toISOString().replace(/[-:]|\.\d+/g,'')}`,`DTSTART;VALUE=DATE:${day}`,'RRULE:FREQ=YEARLY',`SUMMARY:Birthday: ${e.t.replace(/([,;\\])/g,'\\$1')}`,'BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:Birthday','TRIGGER:PT9H','END:VALARM','END:VEVENT','END:VCALENDAR'].join('\r\n');
            const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:'text/calendar'}));a.download='birthday.ics';a.click()}
 
-          /* Alarm phone ki Clock app mein lagta hai */
+          /* App alarm ko yaad rakhti hai aur 12 ghante pehle Clock app ko bhejti hai */
           const nat=()=>window.Capacitor?.Plugins?.Alarm;
           const toast=t=>{const d=document.createElement('div');d.className='item';d.textContent=t;d.style.cssText='position:fixed;left:12px;right:12px;top:calc(12px + var(--top));z-index:40;border:1px solid var(--ac)';document.body.append(d);setTimeout(()=>d.remove(),4000)};
-          function nextAt(e){const d=date(e.d),h=e.h%12+(e.ap=='PM'?12:0);d.setHours(h,+e.m,0,0);
-           if(e.bd)for(d.setFullYear(new Date().getFullYear());d<=new Date();)d.setFullYear(d.getFullYear()+1);return d}
-          let busy=false;
-          async function sync(){const A=nat();if(!A||busy)return;busy=true;
-           try{for(const e of ev.filter(e=>e.al)){const d=nextAt(e),gap=d-new Date(),k=e.id+'@'+d.getTime(),sent=load('sent',[]);
-             if(gap<=0||gap>=864e5||sent.includes(k))continue;
-             await A.clock({hour:d.getHours(),minute:d.getMinutes(),message:e.t});
-             save('sent',sent.concat(k).slice(-200));toast('⏰ Clock app mein laga: '+e.t+' · '+time(e));
-             await new Promise(r=>setTimeout(r,1500))}
-           }catch(x){toast('Clock app error: '+x.message)}busy=false}
-          function testAlarm(){const A=nat();if(!A)return toast('Nayi APK install karo');const d=new Date(Date.now()+120000);
-           A.clock({hour:d.getHours(),minute:d.getMinutes(),message:'Test'}).then(()=>toast('2 minute baad Clock app mein bajega')).catch(x=>toast(x.message))}
-          document.addEventListener('visibilitychange',()=>{if(!document.hidden)sync()});
-          setTimeout(sync,3000);
+          async function sync(){const A=nat();if(!A)return;
+           try{const list=ev.filter(e=>e.al).map(e=>{const d=date(e.d);d.setHours(e.h%12+(e.ap=='PM'?12:0),+e.m,0,0);
+             return{id:e.id%2147483647,at:d.getTime(),msg:e.t,yearly:!!e.bd}});
+            await A.hold({list:JSON.stringify(list)})}catch(x){toast('Alarm error: '+x.message)}}
+          function testAlarm(){const A=nat();if(!A)return toast('Nayi APK install karo');
+           A.test().then(()=>toast('Ab app band karo. 1 minute baad Clock app mein Test alarm dikhna chahiye.')).catch(x=>toast(x.message))}
+          async function showStatus(){const A=nat(),b=$('#st');if(!A||!b)return;const x=await A.status();
+           const t=v=>v?new Date(v).toLocaleString('en-IN'):'abhi nahi';
+           b.innerHTML=`<div class="item"><span>${x.overlay?'✅':'❌'} Display over other apps</span><button onclick="nat().fix({what:'overlay'})">Kholo</button></div>
+           <div class="item"><span>Autostart / background pop-up (khud check karo)</span><button onclick="nat().fix({what:'app'})">Kholo</button></div>
+           <p class="row">Clock ko aakhri baar bheja: ${t(x.last)}<br>Aakhri error: ${esc(x.error||'koi nahi')}</p>`}
+          document.addEventListener('visibilitychange',()=>{if(!document.hidden){sync();showStatus()}});
+          setTimeout(sync,1000);
 
           /* Opening animation */
           theme();draw();
@@ -275,39 +273,187 @@ jobs:
           npm install @capacitor/core@8 @capacitor/cli@8 @capacitor/android@8
           npx cap init "Mera Calendar" com.mera.calendar --web-dir=www
           npx cap add android
-          sed -i 's#<application#<uses-permission android:name="com.android.alarm.permission.SET_ALARM" />\n    <application#' android/app/src/main/AndroidManifest.xml
+          python3 - <<'EOF_MF'
+          p='android/app/src/main/AndroidManifest.xml'
+          s=open(p).read()
+          names=['com.android.alarm.permission.SET_ALARM','android.permission.SYSTEM_ALERT_WINDOW','android.permission.USE_EXACT_ALARM','android.permission.SCHEDULE_EXACT_ALARM','android.permission.RECEIVE_BOOT_COMPLETED']
+          s=s.replace('<application',''.join('<uses-permission android:name="%s" />\n    '%n for n in names)+'<application',1)
+          s=s.replace('</application>','<receiver android:name=".ClockReceiver" android:exported="false"><intent-filter><action android:name="android.intent.action.BOOT_COMPLETED" /><action android:name="android.intent.action.MY_PACKAGE_REPLACED" /></intent-filter></receiver>\n    </application>')
+          open(p,'w').write(s)
+          EOF_MF
           J=android/app/src/main/java/com/mera/calendar
           cat > $J/MainActivity.java <<'EOF_MAIN'
           package com.mera.calendar;
           import android.os.Bundle;
           import com.getcapacitor.BridgeActivity;
           public class MainActivity extends BridgeActivity {
+            static boolean visible;
             @Override public void onCreate(Bundle b) { registerPlugin(AlarmPlugin.class); super.onCreate(b); }
+            @Override public void onResume() { super.onResume(); visible = true; }
+            @Override public void onPause() { visible = false; super.onPause(); }
           }
           EOF_MAIN
           cat > $J/AlarmPlugin.java <<'EOF_PLUGIN'
           package com.mera.calendar;
           import android.content.Intent;
-          import android.provider.AlarmClock;
+          import android.content.SharedPreferences;
+          import android.net.Uri;
+          import android.provider.Settings;
+          import com.getcapacitor.JSObject;
           import com.getcapacitor.Plugin;
           import com.getcapacitor.PluginCall;
           import com.getcapacitor.PluginMethod;
           import com.getcapacitor.annotation.CapacitorPlugin;
           @CapacitorPlugin(name = "Alarm")
           public class AlarmPlugin extends Plugin {
-            @PluginMethod public void clock(PluginCall call) {
-              try {
-                Intent i = new Intent(AlarmClock.ACTION_SET_ALARM)
-                  .putExtra(AlarmClock.EXTRA_HOUR, call.getInt("hour", 9).intValue())
-                  .putExtra(AlarmClock.EXTRA_MINUTES, call.getInt("minute", 0).intValue())
-                  .putExtra(AlarmClock.EXTRA_MESSAGE, call.getString("message", "Alarm"))
-                  .putExtra(AlarmClock.EXTRA_SKIP_UI, true);
-                getActivity().startActivity(i);
-                call.resolve();
-              } catch (Exception e) { call.reject(e.toString()); }
+            @PluginMethod public void hold(PluginCall call) {
+              try { ClockReceiver.apply(getContext(), call.getString("list", "[]")); call.resolve(); }
+              catch (Exception e) { call.reject(e.toString()); }
+            }
+            @PluginMethod public void test(PluginCall call) {
+              try { ClockReceiver.wake(getContext(), 999999, System.currentTimeMillis() + 60000, 0, "Test", false); call.resolve(); }
+              catch (Exception e) { call.reject(e.toString()); }
+            }
+            @PluginMethod public void status(PluginCall call) {
+              SharedPreferences p = ClockReceiver.prefs(getContext());
+              JSObject r = new JSObject();
+              r.put("overlay", Settings.canDrawOverlays(getContext()));
+              r.put("last", p.getLong("last", 0));
+              r.put("error", p.getString("error", ""));
+              call.resolve(r);
+            }
+            @PluginMethod public void fix(PluginCall call) {
+              String action = "overlay".equals(call.getString("what", "app"))
+                ? Settings.ACTION_MANAGE_OVERLAY_PERMISSION : Settings.ACTION_APPLICATION_DETAILS_SETTINGS;
+              Intent i = new Intent(action, Uri.parse("package:" + getContext().getPackageName()));
+              getContext().startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+              call.resolve();
             }
           }
           EOF_PLUGIN
+          cat > $J/ClockReceiver.java <<'EOF_CLOCK'
+          package com.mera.calendar;
+          import android.app.AlarmManager;
+          import android.app.PendingIntent;
+          import android.content.BroadcastReceiver;
+          import android.content.Context;
+          import android.content.Intent;
+          import android.content.SharedPreferences;
+          import android.os.Handler;
+          import android.os.Looper;
+          import android.provider.AlarmClock;
+          import android.provider.Settings;
+          import java.util.ArrayList;
+          import java.util.Calendar;
+          import java.util.HashSet;
+          import java.util.Iterator;
+          import org.json.JSONArray;
+          import org.json.JSONException;
+          import org.json.JSONObject;
+          public class ClockReceiver extends BroadcastReceiver {
+            static final int FLAGS = PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE;
+            static final long BEFORE = 43200000L;
+            static SharedPreferences prefs(Context c) { return c.getSharedPreferences("clock", 0); }
+            static long nextYear(long at) { Calendar k = Calendar.getInstance(); k.setTimeInMillis(at); k.add(Calendar.YEAR, 1); return k.getTimeInMillis(); }
+            static Intent make(Context c) { return new Intent(c, ClockReceiver.class).setAction("SET"); }
+            static void wake(Context c, int id, long when, long at, String msg, boolean yearly) {
+              Intent i = make(c).putExtra("id", id).putExtra("at", at).putExtra("msg", msg).putExtra("yearly", yearly);
+              c.getSystemService(AlarmManager.class)
+                .setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, when, PendingIntent.getBroadcast(c, id, i, FLAGS));
+            }
+            static String label(String msg, int id) { return msg + " [" + (id % 10000) + "]"; }
+          // badle ya delete hue alarm ko Clock app mein band karwata hai
+          static void cancelOld(Context c, JSONArray list) throws JSONException {
+            JSONObject live = new JSONObject(prefs(c).getString("live", "{}"));
+            HashSet<String> sent = new HashSet<>(prefs(c).getStringSet("sent", new HashSet<>()));
+            ArrayList<String> ids = new ArrayList<>();
+            for (Iterator<String> it = live.keys(); it.hasNext();) ids.add(it.next());
+            long now = System.currentTimeMillis();
+            int count = 0;
+            for (String key : ids) {
+              JSONObject v = live.getJSONObject(key);
+              long at = v.getLong("at");
+              boolean same = false;
+              for (int n = 0; n < list.length(); n++) {
+                JSONObject o = list.getJSONObject(n);
+                if (o.getInt("id") != Integer.parseInt(key)) continue;
+                long next = o.getLong("at");
+                while (o.optBoolean("yearly") && next <= now) next = nextYear(next);
+                same = next == at && o.getString("msg").equals(v.getString("msg"));
+              }
+              if (at > now && same) continue;
+              live.remove(key);
+              if (at <= now) continue;
+              sent.remove(key + "@" + at);
+              Intent off = new Intent(AlarmClock.ACTION_DISMISS_ALARM)
+                .putExtra(AlarmClock.EXTRA_ALARM_SEARCH_MODE, AlarmClock.ALARM_SEARCH_MODE_LABEL)
+                .putExtra(AlarmClock.EXTRA_MESSAGE, label(v.getString("msg"), Integer.parseInt(key)))
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+              new Handler(Looper.getMainLooper()).postDelayed(() -> {
+                try { c.startActivity(off); }
+                catch (Exception e) { prefs(c).edit().putString("error", "Clock band nahi kar paya: " + e).apply(); }
+              }, 1200L * count++);
+            }
+            prefs(c).edit().putString("live", live.toString()).putStringSet("sent", sent).apply();
+          }
+          static void apply(Context c, String json) throws JSONException {
+              AlarmManager am = c.getSystemService(AlarmManager.class);
+              JSONArray old = new JSONArray(prefs(c).getString("list", "[]"));
+              for (int n = 0; n < old.length(); n++)
+                am.cancel(PendingIntent.getBroadcast(c, old.getJSONObject(n).getInt("id"), make(c), FLAGS));
+              JSONArray list = new JSONArray(json);
+              cancelOld(c, list);
+              long now = System.currentTimeMillis();
+              int queued = 0;
+              for (int n = 0; n < list.length(); n++) {
+                JSONObject o = list.getJSONObject(n);
+                int id = o.getInt("id");
+                long at = o.getLong("at");
+                boolean yearly = o.optBoolean("yearly");
+                while (yearly && at <= now) at = nextYear(at);
+                if (at <= now) continue;
+                if (prefs(c).getStringSet("sent", new HashSet<>()).contains(id + "@" + at)) {
+                  if (!yearly) continue;
+                  at = nextYear(at);
+                }
+                wake(c, id, Math.max(at - BEFORE, now + 3000 + 4000L * queued++), at, o.getString("msg"), yearly);
+              }
+              prefs(c).edit().putString("list", json).apply();
+            }
+            @Override public void onReceive(Context c, Intent i) {
+              try {
+                if (!"SET".equals(i.getAction())) { apply(c, prefs(c).getString("list", "[]")); return; }
+                int id = i.getIntExtra("id", 0);
+                long now = System.currentTimeMillis(), at = i.getLongExtra("at", 0);
+                boolean test = at == 0;
+                if (test) at = now + 180000;
+                if (at <= now) return;
+                if (!Settings.canDrawOverlays(c) && !MainActivity.visible) {
+                  prefs(c).edit().putString("error", "Display over other apps permission nahi hai").apply();
+                  return;
+                }
+                Calendar k = Calendar.getInstance();
+                k.setTimeInMillis(at);
+                c.startActivity(new Intent(AlarmClock.ACTION_SET_ALARM)
+                  .putExtra(AlarmClock.EXTRA_HOUR, k.get(Calendar.HOUR_OF_DAY))
+                  .putExtra(AlarmClock.EXTRA_MINUTES, k.get(Calendar.MINUTE))
+                  .putExtra(AlarmClock.EXTRA_MESSAGE, label(i.getStringExtra("msg"), id))
+                  .putExtra(AlarmClock.EXTRA_SKIP_UI, true)
+                  .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+                HashSet<String> sent = new HashSet<>(prefs(c).getStringSet("sent", new HashSet<>()));
+                if (!test) {
+                  sent.add(id + "@" + at);
+                  JSONObject live = new JSONObject(prefs(c).getString("live", "{}"));
+                  live.put(String.valueOf(id), new JSONObject().put("at", at).put("msg", i.getStringExtra("msg")));
+                  prefs(c).edit().putString("live", live.toString()).apply();
+                }
+                prefs(c).edit().putStringSet("sent", sent).putLong("last", now).remove("error").apply();
+                if (i.getBooleanExtra("yearly", false))
+                  wake(c, id, nextYear(at) - BEFORE, nextYear(at), i.getStringExtra("msg"), true);
+              } catch (Exception e) { prefs(c).edit().putString("error", e.toString()).apply(); }
+            }
+          }
+          EOF_CLOCK
       - name: Build APK
         run: |
           # Maven Central 429 de to Google ka mirror pehle use ho
