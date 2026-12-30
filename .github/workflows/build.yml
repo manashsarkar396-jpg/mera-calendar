@@ -288,9 +288,10 @@ jobs:
           import com.getcapacitor.BridgeActivity;
           public class MainActivity extends BridgeActivity {
             static boolean visible;
+            static long pausedAt;
             @Override public void onCreate(Bundle b) { registerPlugin(AlarmPlugin.class); super.onCreate(b); }
             @Override public void onResume() { super.onResume(); visible = true; }
-            @Override public void onPause() { visible = false; super.onPause(); }
+            @Override public void onPause() { visible = false; pausedAt = System.currentTimeMillis(); super.onPause(); }
           }
           EOF_MAIN
           cat > $J/AlarmPlugin.java <<'EOF_PLUGIN'
@@ -361,7 +362,13 @@ jobs:
               c.getSystemService(AlarmManager.class)
                 .setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, when, PendingIntent.getBroadcast(c, id, i, FLAGS));
             }
-            static String label(String msg, int id) { return msg + " [" + (id % 10000) + "]"; }
+            // app chal rahi thi to Clock khulne ke turant baad wapas app par
+          static void back(Context c) {
+            if (!MainActivity.visible && System.currentTimeMillis() - MainActivity.pausedAt > 5000) return;
+            new Handler(Looper.getMainLooper()).postDelayed(() -> c.startActivity(new Intent(c, MainActivity.class)
+              .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_REORDER_TO_FRONT)), 600);
+          }
+          static String label(String msg, int id) { return msg + " [" + (id % 10000) + "]"; }
           // badle ya delete hue alarm ko Clock app mein band karwata hai
           static void cancelOld(Context c, JSONArray list) throws JSONException {
             JSONObject live = new JSONObject(prefs(c).getString("live", "{}"));
@@ -390,7 +397,7 @@ jobs:
                 .putExtra(AlarmClock.EXTRA_MESSAGE, label(v.getString("msg"), Integer.parseInt(key)))
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
               new Handler(Looper.getMainLooper()).postDelayed(() -> {
-                try { c.startActivity(off); }
+                try { back(c); c.startActivity(off); }
                 catch (Exception e) { prefs(c).edit().putString("error", "Clock band nahi kar paya: " + e).apply(); }
               }, 1200L * count++);
             }
@@ -434,6 +441,7 @@ jobs:
                 }
                 Calendar k = Calendar.getInstance();
                 k.setTimeInMillis(at);
+                back(c);
                 c.startActivity(new Intent(AlarmClock.ACTION_SET_ALARM)
                   .putExtra(AlarmClock.EXTRA_HOUR, k.get(Calendar.HOUR_OF_DAY))
                   .putExtra(AlarmClock.EXTRA_MINUTES, k.get(Calendar.MINUTE))
