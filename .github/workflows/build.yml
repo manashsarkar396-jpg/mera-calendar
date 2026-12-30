@@ -26,10 +26,10 @@ jobs:
           <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
           <title>Mera Calendar</title>
           <style>
-          :root{--bg:#fff;--fg:#17181c;--mut:#80838c;--card:#f1f2f5;--ac:#e5383b;color-scheme:light;
+          :root{--bg:#fff;--fg:#17181c;--mut:#80838c;--card:#f1f2f5;--ac:#e5383b;--gold:#a9761b;color-scheme:light;
            --top:max(var(--safe-area-inset-top,0px),env(safe-area-inset-top,0px));
            --bot:max(var(--safe-area-inset-bottom,0px),env(safe-area-inset-bottom,0px))}
-          :root.dark{--bg:#000;--fg:#f4f4f6;--mut:#8d9099;--card:#1c1d22;color-scheme:dark}
+          :root.dark{--bg:#000;--fg:#f4f4f6;--mut:#8d9099;--card:#1c1d22;--gold:#e6bd6a;color-scheme:dark}
           *{box-sizing:border-box;margin:0;font-family:-apple-system,"Segoe UI",Roboto,sans-serif}
           html,body{overflow-x:hidden}
           body{background:var(--bg);color:var(--fg);max-width:520px;margin:auto;padding:calc(12px + var(--top)) 12px calc(100px + var(--bot))}
@@ -64,6 +64,14 @@ jobs:
           .cf{position:fixed;top:-10px;width:8px;height:14px;z-index:15;animation:fall 2.5s linear forwards}
           @keyframes fall{to{transform:translateY(105vh) rotate(720deg)}}
           #ring{position:fixed;inset:0;background:var(--ac);color:#fff;z-index:30;display:none;place-content:center;text-align:center;gap:20px;font-size:28px}
+          .d{height:66px;border:0;border-radius:14px;margin:2px;padding-top:3px;background:var(--card);line-height:1.1}
+          .d b{width:28px;line-height:28px;font-weight:600}
+          .d small{display:block;font-size:11px;color:var(--gold)}
+          .d.now{outline:1.5px solid var(--gold)}
+          .d.now b{background:linear-gradient(135deg,var(--ac),#ff8a5c)}
+          .d .dot,.d em{font-style:normal;font-size:11px}
+          .bn{color:var(--gold);font-family:serif;font-size:17px;text-align:center;letter-spacing:.3px;padding:6px;margin:4px 0 10px;border-block:1px solid color-mix(in srgb,var(--gold) 35%,transparent)}
+          .dow div:first-child{color:var(--ac)}
           @media(prefers-reduced-motion:reduce){*{animation-duration:.01s!important;transition:none!important}}
           </style>
           </head>
@@ -73,7 +81,7 @@ jobs:
           <div id="sheet"></div>
           <div id="ring"><div id="rt"></div><button onclick="stop()">Stop</button></div>
           <nav>
-          <button onclick="go('month')">📅<br>Calendar</button><button onclick="go('events')">⏰<br>Events</button><button onclick="go('world')">🌍<br>World</button><button onclick="go('habit')">🔥<br>Habits</button><button onclick="go('set')">🎨<br>Theme</button>
+          <button onclick="go('month')">📅<br>Calendar</button><button onclick="go('events')">⏰<br>Events</button><button onclick="go('world')">🌍<br>World</button><button onclick="go('habit')">🔥<br>Habits</button><button onclick="showNotes()">📝<br>Notes</button><button onclick="go('set')">🎨<br>Theme</button>
           </nav>
           <script>
           const $=s=>document.querySelector(s);
@@ -102,6 +110,15 @@ jobs:
             const g=t=>parseInt(p.find(x=>x.type==t).value),n=ISL[g('month')+'-'+g('day')];if(n)r.push(n+' (±1 din)')}
            return r}
 
+          /* Bangla calendar: raat 12 baje (IST) Surya jis rashi mein, wahi mahina */
+          const BM='বৈশাখ জ্যৈষ্ঠ আষাঢ় শ্রাবণ ভাদ্র আশ্বিন কার্তিক অগ্রহায়ণ পৌষ মাঘ ফাল্গুন চৈত্র'.split(' ');
+          const bnum=n=>String(n).replace(/\d/g,d=>'০১২৩৪৫৬৭৮৯'[d]);
+          function sign(ms){const n=ms/864e5-10957.5,r=Math.PI/180,T=n/36525,g=(357.529+.98560028*n)*r;
+           const L=280.459+.98564736*n+1.915*Math.sin(g)+.02*Math.sin(2*g)-.00569-.00478*Math.sin((125.04-1934.136*T)*r);
+           const s=L-(23.853+1.39697*T);return Math.floor(((s%360)+360)%360/30)}
+          function bang(d){const t=Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())-19800000,m=sign(t);let n=1;
+           while(n<33&&sign(t-n*864e5)==m)n++;
+           return{d:n,m,y:d.getFullYear()-(d.getMonth()<3||(d.getMonth()==3&&m==11)?594:593)}}
           const on=k=>{const d=date(k);return ev.filter(e=>{const s=date(e.d);return e.d==k||(e.bd&&s.getMonth()==d.getMonth()&&s.getDate()==d.getDate()&&d>s)})};
           const time=e=>`${e.h}:${e.m} ${e.ap}`;
           const item=(e,extra='')=>`<div class="item"><i class="dot" style="background:${e.c}"></i><span onclick="openDay('${extra||e.d}')">${esc(e.t)}<br><small>${extra?'':e.d.split('-').reverse().join('/')+' · '}${time(e)}${e.al?' ⏰':''}${e.bd?' 🎂':''}</small></span><button onclick="openForm(${e.id})">✏️</button><button onclick="del(${e.id})">🗑️</button></div>`;
@@ -114,9 +131,10 @@ jobs:
            let h=`<div class="row"><h1 onclick="go('year')">${M[Mo]} ${Y}</h1><button onclick="move(-1)">‹</button><button onclick="today()">Today</button><button onclick="move(1)">›</button></div>
            <div class="row"><button class="p" onclick="bday()">🎂 Birthday</button><input type="date" min="1926-01-01" max="2126-12-31" onchange="jump(this.value)" aria-label="Date par jao"></div>`;
            ev.filter(e=>e.cd&&date(e.d)>=date(key(new Date()))).forEach(e=>h+=`<div class="item" onclick="jump('${e.d}')">⏳ ${esc(e.t)}: ${Math.round((date(e.d)-date(key(new Date())))/864e5)} din baaki</div>`);
-           h+=`<div class="g dow">${['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].map(x=>`<div>${x}</div>`).join('')}</div><div class="g ${dir}" id="grid">${'<div></div>'.repeat(first)}`;
+           h+=`<div class="bn">${(()=>{const a=bang(new Date(Y,Mo,1)),b=bang(new Date(Y,Mo,days));return `${BM[a.m]} – ${BM[b.m]} ${bnum(b.y)}`})()}</div>
+           <div class="g dow">${['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].map(x=>`<div>${x}</div>`).join('')}</div><div class="g ${dir}" id="grid">${'<div></div>'.repeat(first)}`;
            for(let i=1;i<=days;i++){const dt=new Date(Y,Mo,i),k=key(dt);
-            h+=`<div class="d ${hol(dt).length?'hol':''} ${dt.getDay()?'':'sun'} ${k==key(new Date())?'now':''}" onclick="openDay('${k}')"><b>${i}</b><br>${on(k).slice(0,3).map(e=>`<i class="dot" style="background:${e.c}"></i>`).join('')}${notes[k]?.mood||''}</div>`}
+            h+=`<div class="d ${hol(dt).length?'hol':''} ${dt.getDay()?'':'sun'} ${k==key(new Date())?'now':''}" onclick="openDay('${k}')"><b>${i}</b><small>${bnum(bang(dt).d)}</small>${on(k).slice(0,3).map(e=>`<i class="dot" style="background:${e.c}"></i>`).join('')}<em>${notes[k]?.mood||''}</em></div>`}
            h+='</div>';
            for(let i=1;i<=days;i++){const n=hol(new Date(Y,Mo,i));if(n.length)h+=`<div class="item" onclick="openDay('${Y}-${Mo+1}-${i}')">${i} ${M[Mo]}: ${n.join(', ')}</div>`}
            $('#view').innerHTML=h;
@@ -135,6 +153,7 @@ jobs:
           /* Day panel + event form */
           function openDay(k){sel=k;const d=date(k),list=on(k),n=notes[k]||{};
            $('#sheet').innerHTML=`<div class="row"><h2 style="flex:1">${d.toDateString()}</h2><button onclick="shut()">✕</button></div>
+           <div class="bn">${bnum(bang(d).d)} ${BM[bang(d).m]} ${bnum(bang(d).y)}</div>
            ${hol(d).map(x=>`<div class="item">🎉 ${x}</div>`).join('')}${list.map(e=>item(e,k)).join('')||'<p>Koi event nahi. Naya add karo.</p>'}
            <div class="row"><button class="p" onclick="openForm()">+ Event / Alarm</button></div>
            <div class="row">${['😀','🙂','😐','😴','🤩'].map(m=>`<button class="mood ${n.mood==m?'on':''}" onclick="mood('${m}')">${m}</button>`).join('')}<button onclick="mood('')">🚫 Emoji hatao</button></div>
@@ -149,6 +168,13 @@ jobs:
            document.querySelectorAll('.mood').forEach(b=>b.classList.toggle('on',b.textContent==n.mood));
            if(tab=='month')month()}
           function saveNote(){(notes[sel]??={}).text=$('#note').value;save('nt',notes);$('#note').blur();$('#ns').textContent='✅ Save ho gaya';setTimeout(()=>{const b=$('#ns');if(b)b.textContent='💾 Note save karo'},1500)}
+          function showNotes(){
+           const L=Object.entries(notes).filter(([k,n])=>n.text||n.mood).sort((a,b)=>date(b[0])-date(a[0]));
+           shut();
+           $('#sheet').innerHTML=`<div class="row"><h2 style="flex:1">📝 Mere notes</h2><button onclick="shut()">✕</button></div>
+           ${L.map(([k,n])=>`<div class="item"><span onclick="openDay('${k}')"><small>${date(k).toDateString()}</small><br>${n.mood||''} ${esc(n.text||'')}</span><button onclick="delNote('${k}')">🗑️</button></div>`).join('')||'<p>Abhi koi note nahi. Kisi date par tap karke likho.</p>'}`;
+           requestAnimationFrame(()=>$('#sheet').classList.add('open'))}
+          function delNote(k){delete notes[k];save('nt',notes);if(tab=='month')month();showNotes()}
           const opts=(a,s)=>a.map(x=>`<option ${x==s?'selected':''}>${x}</option>`).join('');
           function openForm(id){const e=ev.find(x=>x.id==id)||{d:sel,t:'',h:9,m:'00',ap:'AM',c:'#2f80ed',al:true};
            $('#sheet').innerHTML=`<h2>${id?'Event badlo':'Naya event'}</h2>
@@ -156,10 +182,13 @@ jobs:
            <div class="row"><input id="dd" type="date" value="${e.d.split('-').map(x=>x.padStart(2,'0')).join('-')}"></div>
            <div class="row"><select id="h">${opts([1,2,3,4,5,6,7,8,9,10,11,12],e.h)}</select><select id="m">${opts(Array.from({length:60},(_,i)=>String(i).padStart(2,'0')),e.m)}</select><select id="ap">${opts(['AM','PM'],e.ap)}</select></div>
            ${[['al','⏰ Alarm bajao'],['bd','🎂 Birthday (har saal)'],['cd','⏳ Countdown dikhao']].map(([f,l])=>`<label class="row"><input type="checkbox" id="${f}" ${e[f]?'checked':''}> ${l}</label>`).join('')}
+           <p id="err" style="color:var(--ac)"></p>
            <div class="row"><button class="p" onclick="put(${id||0})">Save</button><button onclick="shut()">Cancel</button></div>`;
            $('#sheet').classList.add('open')}
           function put(id){const v=i=>$('#'+i).value,c=i=>$('#'+i).checked;if(!v('t').trim()||!v('dd'))return $('#t').focus();
            const e={id:id||Date.now(),d:key(date(v('dd'))),t:v('t'),h:+v('h'),m:v('m'),ap:v('ap'),c:v('c'),al:c('al'),bd:c('bd'),cd:c('cd')};
+           if(e.al&&!e.bd){const w=date(e.d);w.setHours(e.h%12+(e.ap=='PM'?12:0),+e.m,0,0);
+            if(w<=new Date()){$('#err').textContent='Ye time nikal chuka hai. AM/PM aur date check karo.';return}}
            ev=ev.filter(x=>x.id!=id).concat(e);save('ev',ev);draw();openDay(e.d)}
           function del(id){ev=ev.filter(x=>x.id!=id);save('ev',ev);draw();if($('#sheet').classList.contains('open'))openDay(sel)}
 
@@ -215,10 +244,11 @@ jobs:
           /* APK notifications */
           async function sync(){const L=window.Capacitor?.Plugins?.LocalNotifications;if(!L)return;
            try{if((await L.requestPermissions()).display!='granted')return;
+            await L.createChannel({id:'alarm_v1',name:'Alarm',importance:5,sound:'alarm.wav',vibration:true,visibility:1});
             const p=(await L.getPending()).notifications;if(p.length)await L.cancel({notifications:p.map(n=>({id:n.id}))});
             const list=ev.filter(e=>e.al).map(e=>{const d=date(e.d),h=e.h%12+(e.ap=='PM'?12:0);d.setHours(h,+e.m,0,0);
              const s=e.bd?{on:{month:d.getMonth()+1,day:d.getDate(),hour:h,minute:+e.m},allowWhileIdle:true}:d>new Date()?{at:d,allowWhileIdle:true}:null;
-             return s&&{id:e.id%2147483647,title:e.bd?'🎂 Birthday':'⏰ Alarm',body:e.t,schedule:s}}).filter(Boolean);
+             return s&&{id:e.id%2147483647,title:e.bd?'🎂 Birthday':'⏰ Alarm',body:e.t,schedule:s,channelId:'alarm_v1'}}).filter(Boolean);
             if(list.length)await L.schedule({notifications:list})}catch(x){console.log(x)}}
           setTimeout(sync,3000);
 
@@ -237,6 +267,16 @@ jobs:
           npm install @capacitor/core@8 @capacitor/cli@8 @capacitor/android@8 @capacitor/local-notifications@8
           npx cap init "Mera Calendar" com.mera.calendar --web-dir=www
           npx cap add android
+          # alarm ki lambi awaaz (20 second)
+          mkdir -p android/app/src/main/res/raw
+          python3 -c "
+          import wave,math,struct
+          w=wave.open('android/app/src/main/res/raw/alarm.wav','wb')
+          w.setnchannels(1);w.setsampwidth(2);w.setframerate(16000)
+          w.writeframes(b''.join(struct.pack('<h',int(30000*math.sin(2*math.pi*880*i/16000)) if i%8000<5000 else 0) for i in range(320000)))
+          "
+          # sahi time par alarm ke liye permission
+          sed -i 's#<application#<uses-permission android:name="android.permission.USE_EXACT_ALARM" />\n    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" android:maxSdkVersion="32" />\n    <application#' android/app/src/main/AndroidManifest.xml
       - name: Build APK
         run: |
           # Maven Central 429 de to Google ka mirror pehle use ho
