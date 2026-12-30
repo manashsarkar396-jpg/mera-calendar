@@ -211,7 +211,7 @@ jobs:
 
           /* Theme */
           function theme(){document.documentElement.classList.toggle('dark',load('dark',matchMedia('(prefers-color-scheme: dark)').matches));document.documentElement.style.setProperty('--ac',load('ac','#e5383b'))}
-          function set(){$('#view').innerHTML=`<h1>Theme</h1><div class="row"><button onclick="save('dark',!document.documentElement.classList.contains('dark'));theme()">🌓 Dark / Light</button><input type="color" value="${load('ac','#e5383b')}" oninput="save('ac',this.value);theme()" aria-label="Theme color"></div><div class="row"><button onclick="nat()?.settings()">⚙️ Alarm settings (Autostart / Battery)</button></div>`}
+          function set(){$('#view').innerHTML=`<h1>Theme</h1><div class="row"><button onclick="save('dark',!document.documentElement.classList.contains('dark'));theme()">🌓 Dark / Light</button><input type="color" value="${load('ac','#e5383b')}" oninput="save('ac',this.value);theme()" aria-label="Theme color"></div><div class="row"><button onclick="showCheck()">⏰ Alarm check</button></div>`}
           function party(){for(let i=0;i<60;i++){const p=document.createElement('i');p.className='cf';p.style.cssText=`left:${Math.random()*100}vw;background:hsl(${Math.random()*360} 90% 55%);animation-delay:${Math.random()}s`;document.body.append(p);setTimeout(()=>p.remove(),3600)}}
 
           /* Alarm */
@@ -245,11 +245,23 @@ jobs:
           /* Android ka asli alarm */
           const nat=()=>window.Capacitor?.Plugins?.Alarm;
           async function sync(){const A=nat();if(!A)return;
-           try{await window.Capacitor.Plugins.LocalNotifications.requestPermissions();
-            const list=ev.filter(e=>e.al).map(e=>{const d=date(e.d);d.setHours(e.h%12+(e.ap=='PM'?12:0),+e.m,0,0);
+           try{const list=ev.filter(e=>e.al).map(e=>{const d=date(e.d);d.setHours(e.h%12+(e.ap=='PM'?12:0),+e.m,0,0);
              return{id:e.id%2147483647,at:d.getTime(),title:e.bd?'🎂 Birthday':'⏰ Alarm',body:e.t,tone:e.tone||'t1',yearly:!!e.bd}});
-            await A.set({list:JSON.stringify(list)})}catch(x){console.log(x)}}
-          function testAlarm(){const A=nat();if(A)A.test({tone:$('#tn').value}).then(()=>$('#err').textContent='10 second mein bajega. App band karke dekho.').catch(x=>$('#err').textContent=x.message)}
+            await A.set({list:JSON.stringify(list)});
+            await window.Capacitor.Plugins.LocalNotifications.requestPermissions()}catch(x){console.log(x)}}
+          function testAlarm(){const A=nat(),o=$('#err');if(!A){o.textContent='Alarm system nahi mila. Nayi APK install karo.';return}
+           A.test({tone:$('#tn')?.value||'t1'}).then(()=>o.textContent='10 second mein bajega. App band karke dekho.').catch(x=>o.textContent='Error: '+x.message)}
+          const fixA=w=>nat()?.fix({what:w});
+          async function showCheck(){const A=nat();let h='';
+           try{const x=await A.status();
+            const row=(ok,t,w)=>`<div class="item"><span>${ok?'✅':'❌'} ${t}</span><button onclick="fixA('${w}')">Kholo</button></div>`;
+            const when=t=>t?new Date(t).toLocaleString('en-IN'):'koi nahi';
+            h=row(x.exact,'Exact alarm permission','app')+row(x.volume>0,'Alarm volume: '+x.volume,'volume')+row(x.battery,'Battery restriction hata di','battery')+row(x.notif,'Notification (zaroori nahi)','notif')+row(x.overlay,'Alarm screen upar dikhane ki permission','overlay')+row(true,'Vivo Autostart (khud check karo)','app')
+             +`<p class="row">Agla alarm: ${when(x.next)}<br>Aakhri baar baja: ${when(x.last)}<br>Aakhri error: ${esc(x.error||'koi nahi')}</p>`}
+           catch(e){h=`<p>Alarm system nahi mila: ${esc(e.message)}</p>`}
+           $('#sheet').innerHTML=`<div class="row" id="chk"><h2 style="flex:1">Alarm check (v3)</h2><button onclick="shut()">✕</button></div>${h}<div class="row"><button class="p" onclick="testAlarm()">▶️ Test</button><button onclick="showCheck()">🔄 Refresh</button></div><p id="err" style="color:var(--ac)"></p>`;
+           $('#sheet').classList.add('open')}
+          document.addEventListener('visibilitychange',()=>{if(!document.hidden&&$('#sheet.open #chk'))showCheck()});
           setTimeout(sync,1000);
 
           /* Opening animation */
@@ -290,66 +302,121 @@ jobs:
           J=android/app/src/main/java/com/mera/calendar
           cat > $J/MainActivity.java <<'EOF_MAIN'
           package com.mera.calendar;
+          import android.content.Intent;
           import android.os.Bundle;
           import com.getcapacitor.BridgeActivity;
           public class MainActivity extends BridgeActivity {
             @Override public void onCreate(Bundle b) { registerPlugin(AlarmPlugin.class); super.onCreate(b); }
+            @Override public void onResume() {
+              super.onResume();
+              if (AlarmService.ringing) startActivity(new Intent(this, RingActivity.class));
+            }
           }
           EOF_MAIN
           cat > $J/AlarmPlugin.java <<'EOF_PLUGIN'
           package com.mera.calendar;
+          import android.app.AlarmManager;
+          import android.app.NotificationManager;
+          import android.content.Context;
           import android.content.Intent;
+          import android.content.SharedPreferences;
+          import android.media.AudioManager;
           import android.net.Uri;
+          import android.os.Build;
+          import android.os.PowerManager;
           import android.provider.Settings;
+          import com.getcapacitor.JSObject;
           import com.getcapacitor.Plugin;
           import com.getcapacitor.PluginCall;
           import com.getcapacitor.PluginMethod;
           import com.getcapacitor.annotation.CapacitorPlugin;
+          import org.json.JSONArray;
           @CapacitorPlugin(name = "Alarm")
           public class AlarmPlugin extends Plugin {
             @PluginMethod public void set(PluginCall call) {
               try { AlarmReceiver.apply(getContext(), call.getString("list", "[]")); call.resolve(); }
-              catch (Exception e) { call.reject(e.getMessage()); }
+              catch (Exception e) { AlarmReceiver.error(getContext(), e); call.reject(e.toString()); }
             }
             @PluginMethod public void test(PluginCall call) {
               try {
                 AlarmReceiver.schedule(getContext(), 999999, System.currentTimeMillis() + 10000, "Test alarm", "Awaaz check", call.getString("tone", "t1"), false);
                 call.resolve();
-              } catch (Exception e) { call.reject(e.getMessage()); }
+              } catch (Exception e) { AlarmReceiver.error(getContext(), e); call.reject(e.toString()); }
             }
-            @PluginMethod public void settings(PluginCall call) {
-              Intent i = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + getContext().getPackageName()));
-              getContext().startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
-              call.resolve();
+            @PluginMethod public void status(PluginCall call) {
+              try {
+                Context c = getContext();
+                SharedPreferences p = c.getSharedPreferences("alarms", 0);
+                long now = System.currentTimeMillis(), next = 0;
+                JSONArray a = new JSONArray(p.getString("list", "[]"));
+                for (int n = 0; n < a.length(); n++) {
+                  long at = a.getJSONObject(n).getLong("at");
+                  while (a.getJSONObject(n).optBoolean("yearly") && at <= now) at = AlarmReceiver.nextYear(at);
+                  if (at > now && (next == 0 || at < next)) next = at;
+                }
+                JSObject r = new JSObject();
+                r.put("exact", Build.VERSION.SDK_INT < 31 || c.getSystemService(AlarmManager.class).canScheduleExactAlarms());
+                r.put("volume", c.getSystemService(AudioManager.class).getStreamVolume(AudioManager.STREAM_ALARM));
+                r.put("battery", c.getSystemService(PowerManager.class).isIgnoringBatteryOptimizations(c.getPackageName()));
+                r.put("notif", c.getSystemService(NotificationManager.class).areNotificationsEnabled());
+                r.put("overlay", Settings.canDrawOverlays(c));
+                r.put("next", next);
+                r.put("last", p.getLong("last", 0));
+                r.put("error", p.getString("error", ""));
+                call.resolve(r);
+              } catch (Exception e) { call.reject(e.toString()); }
+            }
+            @PluginMethod public void fix(PluginCall call) {
+              Context c = getContext();
+              String what = call.getString("what", "app");
+              Uri me = Uri.parse("package:" + c.getPackageName());
+              try {
+                if ("volume".equals(what)) {
+                  c.getSystemService(AudioManager.class).adjustStreamVolume(AudioManager.STREAM_ALARM, AudioManager.ADJUST_SAME, AudioManager.FLAG_SHOW_UI);
+                } else {
+                  Intent i = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, me);
+                  if ("battery".equals(what)) i = new Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, me);
+                  if ("overlay".equals(what)) i = new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, me);
+                  if ("notif".equals(what) && Build.VERSION.SDK_INT >= 26)
+                    i = new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, c.getPackageName());
+                  c.startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+                }
+                call.resolve();
+              } catch (Exception e) { call.reject(e.toString()); }
             }
           }
           EOF_PLUGIN
           cat > $J/AlarmReceiver.java <<'EOF_RECEIVER'
           package com.mera.calendar;
-          import android.app.*;
-          import android.content.*;
-          import android.media.AudioAttributes;
-          import android.net.Uri;
+          import android.app.AlarmManager;
+          import android.app.PendingIntent;
+          import android.content.BroadcastReceiver;
+          import android.content.Context;
+          import android.content.Intent;
+          import android.content.SharedPreferences;
           import android.os.Build;
           import java.util.Calendar;
-          import org.json.*;
+          import org.json.JSONArray;
+          import org.json.JSONException;
+          import org.json.JSONObject;
           public class AlarmReceiver extends BroadcastReceiver {
             static final int FLAGS = PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE;
-            static Intent make(Context c, String action) { return new Intent(c, AlarmReceiver.class).setAction(action); }
-            static PendingIntent open(Context c) { return PendingIntent.getActivity(c, 0, new Intent(c, MainActivity.class), FLAGS); }
+            static Intent make(Context c) { return new Intent(c, AlarmReceiver.class).setAction("RING"); }
+            static void error(Context c, Exception e) { c.getSharedPreferences("alarms", 0).edit().putString("error", e.toString()).apply(); }
             static long nextYear(long at) { Calendar k = Calendar.getInstance(); k.setTimeInMillis(at); k.add(Calendar.YEAR, 1); return k.getTimeInMillis(); }
             static void schedule(Context c, int id, long at, String title, String body, String tone, boolean yearly) {
-              Intent i = make(c, "RING").putExtra("id", id).putExtra("at", at).putExtra("title", title)
+              Intent i = make(c).putExtra("id", id).putExtra("at", at).putExtra("title", title)
                 .putExtra("body", body).putExtra("tone", tone).putExtra("yearly", yearly);
+              PendingIntent open = PendingIntent.getActivity(c, 0, new Intent(c, MainActivity.class), FLAGS);
               c.getSystemService(AlarmManager.class).setAlarmClock(
-                new AlarmManager.AlarmClockInfo(at, open(c)), PendingIntent.getBroadcast(c, id, i, FLAGS));
+                new AlarmManager.AlarmClockInfo(at, open), PendingIntent.getBroadcast(c, id, i, FLAGS));
             }
             static void apply(Context c, String json) throws JSONException {
               SharedPreferences p = c.getSharedPreferences("alarms", 0);
               AlarmManager am = c.getSystemService(AlarmManager.class);
               JSONArray old = new JSONArray(p.getString("list", "[]"));
               for (int n = 0; n < old.length(); n++)
-                am.cancel(PendingIntent.getBroadcast(c, old.getJSONObject(n).getInt("id"), make(c, "RING"), FLAGS));
+                am.cancel(PendingIntent.getBroadcast(c, old.getJSONObject(n).getInt("id"), make(c), FLAGS));
               JSONArray list = new JSONArray(json);
               long now = System.currentTimeMillis();
               for (int n = 0; n < list.length(); n++) {
@@ -362,40 +429,171 @@ jobs:
               p.edit().putString("list", json).apply();
             }
             @Override public void onReceive(Context c, Intent i) {
-              if (Intent.ACTION_BOOT_COMPLETED.equals(i.getAction())) {
-                try { apply(c, c.getSharedPreferences("alarms", 0).getString("list", "[]")); } catch (Exception e) { e.printStackTrace(); }
-                return;
-              }
-              NotificationManager nm = c.getSystemService(NotificationManager.class);
-              int id = i.getIntExtra("id", 0);
-              if ("STOP".equals(i.getAction())) { nm.cancel(id); return; }
-              if (Build.VERSION.SDK_INT < 26) return;
-              String tone = i.getStringExtra("tone");
-              NotificationChannel ch = new NotificationChannel("al_" + tone, "Alarm " + tone, NotificationManager.IMPORTANCE_HIGH);
-              ch.setSound(Uri.parse("android.resource://" + c.getPackageName() + "/raw/" + tone),
-                new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).build());
-              ch.enableVibration(true);
-              ch.setVibrationPattern(new long[]{0, 800, 600});
-              nm.createNotificationChannel(ch);
-              PendingIntent stop = PendingIntent.getBroadcast(c, id, make(c, "STOP").putExtra("id", id), FLAGS);
-              Notification note = new Notification.Builder(c, "al_" + tone)
-                .setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
-                .setContentTitle(i.getStringExtra("title")).setContentText(i.getStringExtra("body"))
-                .setCategory(Notification.CATEGORY_ALARM).setContentIntent(open(c)).setAutoCancel(true)
-                .addAction(new Notification.Action.Builder(null, "Band karo", stop).build())
-                .setTimeoutAfter(180000).build();
-              note.flags |= Notification.FLAG_INSISTENT;
-              nm.notify(id, note);
-              if (i.getBooleanExtra("yearly", false))
-                schedule(c, id, nextYear(i.getLongExtra("at", 0)), i.getStringExtra("title"), i.getStringExtra("body"), tone, true);
+              try {
+                if (Intent.ACTION_BOOT_COMPLETED.equals(i.getAction())) {
+                  apply(c, c.getSharedPreferences("alarms", 0).getString("list", "[]"));
+                  return;
+                }
+                if (i.getBooleanExtra("yearly", false))
+                  schedule(c, i.getIntExtra("id", 0), nextYear(i.getLongExtra("at", 0)), i.getStringExtra("title"), i.getStringExtra("body"), i.getStringExtra("tone"), true);
+                Intent s = new Intent(c, AlarmService.class).putExtras(i);
+                if (Build.VERSION.SDK_INT >= 26) c.startForegroundService(s); else c.startService(s);
+              } catch (Exception e) { error(c, e); }
             }
           }
           EOF_RECEIVER
+          cat > $J/AlarmService.java <<'EOF_SERVICE'
+          package com.mera.calendar;
+          import android.app.Notification;
+          import android.app.NotificationChannel;
+          import android.app.NotificationManager;
+          import android.app.PendingIntent;
+          import android.app.Service;
+          import android.content.Intent;
+          import android.content.pm.ServiceInfo;
+          import android.media.AudioAttributes;
+          import android.media.MediaPlayer;
+          import android.net.Uri;
+          import android.os.Build;
+          import android.os.Handler;
+          import android.os.IBinder;
+          import android.os.Looper;
+          import android.os.PowerManager;
+          import android.os.Vibrator;
+          import android.provider.Settings;
+          public class AlarmService extends Service {
+            static boolean ringing;
+            static String title = "Alarm", body = "", tone = "t1";
+            MediaPlayer mp;
+            final Handler h = new Handler(Looper.getMainLooper());
+            @Override public IBinder onBind(Intent i) { return null; }
+            PendingIntent act(String action, int code) {
+              return PendingIntent.getService(this, code, new Intent(this, AlarmService.class).setAction(action), AlarmReceiver.FLAGS);
+            }
+            @Override public int onStartCommand(Intent i, int flags, int startId) {
+              String action = i == null ? "STOP" : i.getAction();
+              if ("STOP".equals(action) || "SNOOZE".equals(action)) {
+                if ("SNOOZE".equals(action))
+                  AlarmReceiver.schedule(this, 999998, System.currentTimeMillis() + 300000, title, body, tone, false);
+                ringing = false;
+                stopSelf();
+                return START_NOT_STICKY;
+              }
+              title = i.getStringExtra("title");
+              body = i.getStringExtra("body");
+              tone = i.getStringExtra("tone");
+              PendingIntent screen = PendingIntent.getActivity(this, 1, new Intent(this, RingActivity.class), AlarmReceiver.FLAGS);
+              try {
+                Notification.Builder b;
+                if (Build.VERSION.SDK_INT >= 26) {
+                  NotificationChannel ch = new NotificationChannel("ring", "Alarm", NotificationManager.IMPORTANCE_HIGH);
+                  ch.setSound(null, null);
+                  getSystemService(NotificationManager.class).createNotificationChannel(ch);
+                  b = new Notification.Builder(this, "ring");
+                } else b = new Notification.Builder(this);
+                Notification n = b.setSmallIcon(android.R.drawable.ic_lock_idle_alarm).setContentTitle(title).setContentText(body)
+                  .setCategory(Notification.CATEGORY_ALARM).setOngoing(true).setContentIntent(screen).setFullScreenIntent(screen, true)
+                  .addAction(new Notification.Action.Builder(null, "Band karo", act("STOP", 2)).build())
+                  .addAction(new Notification.Action.Builder(null, "Snooze 5 min", act("SNOOZE", 3)).build())
+                  .build();
+                if (Build.VERSION.SDK_INT >= 34) startForeground(7, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_SYSTEM_EXEMPTED);
+                else startForeground(7, n);
+              } catch (Exception e) { AlarmReceiver.error(this, e); }
+              try {
+                release();
+                AudioAttributes attrs = new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).build();
+                mp = new MediaPlayer();
+                mp.setAudioAttributes(attrs);
+                mp.setDataSource(this, Uri.parse("android.resource://" + getPackageName() + "/" + getResources().getIdentifier(tone, "raw", getPackageName())));
+                mp.setWakeMode(this, PowerManager.PARTIAL_WAKE_LOCK);
+                mp.setLooping(true);
+                mp.prepare();
+                mp.start();
+                ((Vibrator) getSystemService(VIBRATOR_SERVICE)).vibrate(new long[]{0, 800, 600}, 0, attrs);
+                getSharedPreferences("alarms", 0).edit().putLong("last", System.currentTimeMillis()).remove("error").apply();
+              } catch (Exception e) { AlarmReceiver.error(this, e); }
+              ringing = true;
+              h.removeCallbacksAndMessages(null);
+              h.postDelayed(() -> stopSelf(), 120000);
+              if (Settings.canDrawOverlays(this))
+                startActivity(new Intent(this, RingActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+              return START_NOT_STICKY;
+            }
+            void release() {
+              if (mp != null) { mp.release(); mp = null; }
+              ((Vibrator) getSystemService(VIBRATOR_SERVICE)).cancel();
+            }
+            @Override public void onDestroy() {
+              h.removeCallbacksAndMessages(null);
+              release();
+              ringing = false;
+              super.onDestroy();
+            }
+          }
+          EOF_SERVICE
+          cat > $J/RingActivity.java <<'EOF_RING'
+          package com.mera.calendar;
+          import android.app.Activity;
+          import android.content.Intent;
+          import android.graphics.Color;
+          import android.os.Build;
+          import android.os.Bundle;
+          import android.os.Handler;
+          import android.os.Looper;
+          import android.view.Gravity;
+          import android.view.WindowManager;
+          import android.widget.Button;
+          import android.widget.LinearLayout;
+          import android.widget.TextView;
+          public class RingActivity extends Activity {
+            final Handler h = new Handler(Looper.getMainLooper());
+            final Runnable watch = new Runnable() {
+              public void run() { if (!AlarmService.ringing) finish(); else h.postDelayed(this, 1000); }
+            };
+            @Override protected void onCreate(Bundle state) {
+              super.onCreate(state);
+              if (Build.VERSION.SDK_INT >= 27) { setShowWhenLocked(true); setTurnScreenOn(true); }
+              getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+              LinearLayout box = new LinearLayout(this);
+              box.setOrientation(LinearLayout.VERTICAL);
+              box.setGravity(Gravity.CENTER);
+              box.setPadding(60, 60, 60, 60);
+              box.setBackgroundColor(Color.rgb(180, 35, 40));
+              text(box, AlarmService.title, 34);
+              text(box, AlarmService.body, 24);
+              button(box, "Band karo", "STOP");
+              button(box, "Snooze 5 min", "SNOOZE");
+              setContentView(box);
+              h.postDelayed(watch, 1000);
+            }
+            void text(LinearLayout box, String s, int size) {
+              TextView t = new TextView(this);
+              t.setText(s); t.setTextSize(size); t.setTextColor(Color.WHITE); t.setGravity(Gravity.CENTER); t.setPadding(0, 0, 0, 40);
+              box.addView(t);
+            }
+            void button(LinearLayout box, String label, String action) {
+              Button b = new Button(this);
+              b.setText(label); b.setTextSize(22);
+              b.setOnClickListener(v -> {
+                AlarmService.ringing = false;
+                startService(new Intent(this, AlarmService.class).setAction(action));
+                finish();
+              });
+              box.addView(b, new LinearLayout.LayoutParams(-1, 200));
+            }
+            @Override protected void onDestroy() { h.removeCallbacksAndMessages(null); super.onDestroy(); }
+          }
+          EOF_RING
           python3 - <<'EOF_MF'
           p='android/app/src/main/AndroidManifest.xml'
           s=open(p).read()
-          s=s.replace('<application','<uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />\n    <uses-permission android:name="android.permission.VIBRATE" />\n    <application',1)
-          s=s.replace('</application>','<receiver android:name=".AlarmReceiver" android:exported="false"><intent-filter><action android:name="android.intent.action.BOOT_COMPLETED" /></intent-filter></receiver>\n    </application>')
+          names=['RECEIVE_BOOT_COMPLETED','VIBRATE','WAKE_LOCK','POST_NOTIFICATIONS','FOREGROUND_SERVICE','FOREGROUND_SERVICE_SYSTEM_EXEMPTED','SYSTEM_ALERT_WINDOW','USE_FULL_SCREEN_INTENT','REQUEST_IGNORE_BATTERY_OPTIMIZATIONS']
+          perms=''.join('<uses-permission android:name="android.permission.%s" />\n    '%n for n in names)
+          s=s.replace('<application',perms+'<application',1)
+          parts=('<receiver android:name=".AlarmReceiver" android:exported="false"><intent-filter><action android:name="android.intent.action.BOOT_COMPLETED" /></intent-filter></receiver>\n'
+           '<service android:name=".AlarmService" android:exported="false" android:foregroundServiceType="systemExempted" />\n'
+           '<activity android:name=".RingActivity" android:exported="false" android:excludeFromRecents="true" android:taskAffinity="" android:theme="@android:style/Theme.DeviceDefault.NoActionBar" />\n')
+          s=s.replace('</application>',parts+'    </application>')
           open(p,'w').write(s)
           EOF_MF
       - name: Build APK
