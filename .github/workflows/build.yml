@@ -55,7 +55,8 @@ jobs:
           #dock{position:relative;max-width:520px;height:112px;margin:auto;touch-action:none}
           #dock canvas{position:absolute;inset:0;width:100%;height:100%}
           #dock button{position:absolute;opacity:0;pointer-events:none}
-          #fake{display:none;position:absolute;top:20px;left:0;width:80px;height:80px;border-radius:50%;background:radial-gradient(circle at 32% 25%,rgba(255,255,255,.75),rgba(255,255,255,.06) 40%,rgba(80,170,255,.22));border:1px solid rgba(255,255,255,.7);box-shadow:0 8px 16px rgba(5,40,90,.25)}
+          #dock #glass,#fake{clip-path:inset(27px 14px 19px 14px round 33px);will-change:transform}
+          #fake{clip-path:none;display:none;position:absolute;top:20px;left:0;width:80px;height:80px;border-radius:50%;background:radial-gradient(circle at 32% 25%,rgba(255,255,255,.75),rgba(255,255,255,.06) 40%,rgba(80,170,255,.22));border:1px solid rgba(255,255,255,.7);box-shadow:0 8px 16px rgba(5,40,90,.25)}
           #day:not(:empty){position:fixed;left:8px;right:8px;bottom:calc(116px + max(var(--safe-area-inset-bottom,0px),env(safe-area-inset-bottom,0px)));max-width:504px;margin:auto;max-height:52vh;overflow:auto;z-index:7;background:var(--bg);border:1px solid var(--line);border-radius:28px;padding:6px 16px 12px;box-shadow:0 -6px 40px rgba(0,0,0,.35);animation:up .35s cubic-bezier(.2,1,.3,1)}
           textarea{width:100%;height:58vh;margin:12px 0;font:inherit;font-size:18px;line-height:1.6;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:26px;padding:18px;box-shadow:var(--shadow);outline:0}
           @keyframes up{from{transform:translateY(40px);opacity:0}}
@@ -102,7 +103,8 @@ jobs:
           /* chandra mahina: 0=Chaitra; adhik (mal) maas mein tyohaar nahi */
           function lunar(ms){const a=newMoon(ms-elong(ms)/12.19*864e5),b=newMoon(a+29.53*864e5),s=sign(a);
            return sign(b)==s?-1:(s+1)%12}
-          function bang(d){const t=Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())-19800000,m=sign(t);let n=1;
+          const BC={},bang=d=>BC[key(d)]||(BC[key(d)]=bang0(d));
+          function bang0(d){const t=Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())-19800000,m=sign(t);let n=1;
            while(n<33&&sign(t-n*864e5)==m)n++;
            return{d:n,m,y:d.getFullYear()-(d.getMonth()<3||(d.getMonth()==3&&m==11)?594:593)}}
           /* Fixed din: [naam, kis saal se] */
@@ -255,7 +257,7 @@ jobs:
           const dock=$('#dock'),base=$('#base'),glass=$('#glass'),fake=$('#fake');
           const TABS=[['Calendar','M5 6h14a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1zM4 10h16M8 3v5M16 3v5',()=>{month();scrollTo(0,0)}],
            ['Notes','M6 3h9l4 4v14H6zM15 3v4h4M9 12h7M9 16h7',notes]];
-          let gl=null,U={},W=0,D=1,tab=0,drag=false,raf=0,last=0,acc=0,lift=0,tx=0,ty=60,hx=0,hy=60,vx=0,vy=0,x2=0,y2=60,ux=0,uy=0;
+          let prev=null,later=0,gl=null,U={},W=0,D=1,tab=0,drag=false,raf=0,last=0,acc=0,lift=0,tx=0,ty=60,hx=0,hy=60,vx=0,vy=0,x2=0,y2=60,ux=0,uy=0;
           const cx=i=>14+(W-28)*(i?.75:.25),half=()=>(W-28)/4-4;
           function initGL(){gl=glass.getContext('webgl');if(!gl)return;
            const sh=(t,s)=>{const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);return o},pr=gl.createProgram();
@@ -278,29 +280,29 @@ jobs:
             c.strokeStyle=col;c.lineWidth=2;c.lineCap=c.lineJoin='round';c.stroke(new Path2D(path));c.restore();
             c.fillStyle=col;c.font='700 12px Roboto,sans-serif';c.textAlign='center';c.fillText(name,cx(i),y+19)});
            if(gl)gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,base)}
-          function step(){vx=(vx+(tx-hx)*.20)*.70;hx+=vx;vy=(vy+(ty-hy)*.20)*.70;hy+=vy;
-           ux=(ux+(hx-x2)*.09)*.74;x2+=ux;uy=(uy+(hy-y2)*.09)*.74;y2+=uy}
-          function draw(){const w=half()+(68-half())*lift,hh=29+11*lift;
+          function step(){vx=(vx+(tx-hx)*.30)*.60;hx+=vx;vy=(vy+(ty-hy)*.30)*.60;hy+=vy;
+           ux=(ux+(hx-x2)*.18)*.66;x2+=ux;uy=(uy+(hy-y2)*.18)*.66;y2+=uy}
+          function draw(){const w=half()+(68-half())*lift,hh=29+2*lift;
            if(!gl){Object.assign(fake.style,{display:'block',width:w*2+'px',height:hh*2+'px',borderRadius:hh+'px',top:'0',transform:`translate(${hx-w}px,${hy-hh}px)`});return}
            gl.viewport(0,0,glass.width,glass.height);gl.uniform2f(U.res,glass.width,glass.height);
            gl.uniform2f(U.a,hx*D,hy*D);gl.uniform2f(U.ra,w*D,hh*D);gl.uniform2f(U.b,x2*D,y2*D);gl.uniform2f(U.rb,w*.65*D,hh*.65*D);
            gl.uniform1f(U.k,hh*.9*D);gl.uniform1f(U.lift,lift);gl.drawArrays(gl.TRIANGLES,0,3)}
           /* physics 60 baar/second, 90 ya 120Hz screen par bhi same chaal */
-          function frame(t){acc+=Math.min(t-(last||t-17),50);last=t;while(acc>=16.6){step();lift+=((drag||Math.abs(tx-hx)>6?1:0)-lift)*.18;acc-=16.6}draw();
+          function frame(t){acc+=Math.min(t-(last||t-17),50);last=t;while(acc>=16.6){prev=[hx,hy,x2,y2,lift];step();lift+=((drag||Math.abs(tx-hx)>6?1:0)-lift)*.22;acc-=16.6}const now=[hx,hy,x2,y2,lift];if(prev)[hx,hy,x2,y2,lift]=now.map((v,i)=>prev[i]+(v-prev[i])*acc/16.6);draw();[hx,hy,x2,y2,lift]=now;
            const still=!drag&&lift<.01&&Math.abs(tx-hx)+Math.abs(ty-hy)+Math.abs(hx-x2)+Math.abs(hy-y2)+Math.abs(vx)+Math.abs(vy)+Math.abs(ux)+Math.abs(uy)<.15;
-           if(still){lift=0;draw()}
+           if(still){lift=0;prev=null;draw()}
            raf=still?0:requestAnimationFrame(frame)}
           function wake(){if(!raf){last=0;raf=requestAnimationFrame(frame)}}
-          function fit(){W=dock.clientWidth;D=Math.min(devicePixelRatio||1,3);
+          function fit(){W=dock.clientWidth;D=Math.min(devicePixelRatio||1,2);
            for(const c of[base,glass]){c.width=Math.round(W*D);c.height=Math.round(112*D)}
            tx=hx=x2=cx(tab);ty=hy=y2=60;paintBar();draw()}
-          function follow(e){const r=dock.getBoundingClientRect();tx=Math.max(82,Math.min(W-82,e.clientX-r.left));ty=Math.max(46,Math.min(72,e.clientY-r.top));wake()}
-          dock.onpointerdown=e=>{drag=true;dock.setPointerCapture(e.pointerId);plink(.75,.14);follow(e)};
+          function follow(e){const r=dock.getBoundingClientRect();tx=Math.max(84,Math.min(W-84,e.clientX-r.left));ty=Math.max(59,Math.min(61,e.clientY-r.top));wake()}
+          dock.onpointerdown=e=>{clearTimeout(later);later=0;drag=true;dock.setPointerCapture(e.pointerId);plink(.75,.14);follow(e)};
           dock.onpointermove=e=>{if(drag)follow(e)};
-          function release(){if(!drag)return;drag=false;tab=Math.abs(tx-cx(0))<Math.abs(tx-cx(1))?0:1;tx=cx(tab);ty=60;paintBar();wake();plink(1);TABS[tab][2]()}
+          function release(){if(!drag)return;drag=false;tab=Math.abs(tx-cx(0))<Math.abs(tx-cx(1))?0:1;tx=cx(tab);ty=60;paintBar();wake();plink(1);later=setTimeout(()=>{later=0;TABS[tab][2]()},280)}
           dock.onpointerup=release;dock.onpointercancel=release;
           /* kisi aur jagah se month() chale (aaj wala card) to bhi drop sahi jagah rahe */
-          new MutationObserver(()=>{const n=$('#pad')?1:0;if(n!=tab&&!drag){tab=n;tx=cx(n);paintBar();wake()}}).observe($('#view'),{childList:true});
+          new MutationObserver(()=>{const n=$('#pad')?1:0;if(n!=tab&&!drag&&!later){tab=n;tx=cx(n);paintBar();wake()}}).observe($('#view'),{childList:true});
           glass.addEventListener('webglcontextlost',e=>{e.preventDefault();gl=null;draw()});
           glass.addEventListener('webglcontextrestored',()=>{initGL();fake.style.display='none';fit()});
           initGL();fit();addEventListener('resize',()=>{if(dock.clientWidth!=W)fit()});
